@@ -285,6 +285,22 @@ def test_threshold_is_chosen_without_seeing_test_labels(trained, tmp_path):
     assert first["calibration"] == second["calibration"]
 
 
+def test_test_only_manifest_reuses_the_served_calibration(trained, tmp_path):
+    best, root = trained
+    served = evaluate(best, None, None, tmp_path / "served", batch_size=16, workers=0)
+    manifest = pd.read_csv(root / "toy.csv", keep_default_na=False)
+    outside = manifest[manifest["split"] == "test"].assign(split="test")
+    path = tmp_path / "outside.csv"
+    outside.to_csv(path, index=False)
+    report = evaluate(
+        best, path, None, tmp_path / "outside", batch_size=16, workers=0,
+        calibration_from=tmp_path / "served" / "metrics.json",
+    )
+    assert report["calibration"] == served["calibration"]
+    assert report["threshold_choice"] == served["threshold_choice"]
+    assert report["test"]["samples"] == len(outside)
+
+
 def test_onnx_export_matches_pytorch_and_handles_any_batch(trained, tmp_path):
     best, _ = trained
     report = export.export_checkpoint(best, tmp_path, thread_counts=(1,))

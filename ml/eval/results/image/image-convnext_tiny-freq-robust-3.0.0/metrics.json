@@ -1,0 +1,159 @@
+{
+  "name": "image-convnext_tiny-freq-robust-3.0.0",
+  "model": "convnext_tiny",
+  "use_frequency": true,
+  "augment": "robust",
+  "best_epoch": 6,
+  "best_val_auc": 0.9747230914095322,
+  "warnings": [],
+  "calibration": {
+    "temperature": 0.8824673416225493,
+    "bias": 0.2904790277878001
+  },
+  "threshold_choice": {
+    "threshold": 0.6764612945774229,
+    "target_precision": 0.95,
+    "reached": true,
+    "precision": 0.9500912964090079,
+    "recall": 0.9045342604664639
+  },
+  "precision_tradeoff_on_val": [
+    {
+      "threshold": 0.06498359237488578,
+      "target_precision": 0.8,
+      "reached": true,
+      "precision": 0.8007083825265644,
+      "recall": 0.9824713892510503
+    },
+    {
+      "threshold": 0.15112610605551793,
+      "target_precision": 0.9,
+      "reached": true,
+      "precision": 0.9000952769838029,
+      "recall": 0.9579892800231783
+    },
+    {
+      "threshold": 0.6764612945774229,
+      "target_precision": 0.95,
+      "reached": true,
+      "precision": 0.9500912964090079,
+      "recall": 0.9045342604664639
+    },
+    {
+      "threshold": 0.9663674584033565,
+      "target_precision": 0.99,
+      "reached": true,
+      "precision": 0.9901518260155929,
+      "recall": 0.6991163262349703
+    }
+  ],
+  "val_ece_uncalibrated": 0.04528277449002055,
+  "val_ece_calibrated": 0.030992280165253787,
+  "test": {
+    "threshold": 0.6764612945774229,
+    "accuracy": 0.9270333075135554,
+    "precision": 0.9546008531383303,
+    "recall": 0.9068017366136035,
+    "f1": 0.9300875760724358,
+    "roc_auc": 0.9766188615533044,
+    "confusion_matrix": [
+      [
+        5702,
+        298
+      ],
+      [
+        644,
+        6266
+      ]
+    ],
+    "samples": 12910,
+    "auc_interval": {
+      "low": 0.9741696016392573,
+      "high": 0.9788455545613435,
+      "rounds": 1000,
+      "groups": 12910
+    }
+  },
+  "test_ece_uncalibrated": 0.0450198458486015,
+  "test_ece_calibrated": 0.03134913544459935,
+  "unseen": {
+    "threshold": 0.6764612945774229,
+    "accuracy": 0.7356666666666667,
+    "precision": 0.9129672897196262,
+    "recall": 0.521,
+    "f1": 0.6634125636672326,
+    "roc_auc": 0.89108525,
+    "confusion_matrix": [
+      [
+        5702,
+        298
+      ],
+      [
+        2874,
+        3126
+      ]
+    ],
+    "samples": 12000,
+    "auc_interval": {
+      "low": 0.8846390115458128,
+      "high": 0.8965929673107327,
+      "rounds": 1000,
+      "groups": 12000
+    }
+  },
+  "per_generator": [
+    {
+      "generator_name": "adm",
+      "accuracy": 0.9306666666666666,
+      "samples": 750
+    },
+    {
+      "generator_name": "aivr_mixed",
+      "accuracy": 0.8793333333333333,
+      "samples": 1500
+    },
+    {
+      "generator_name": "biggan",
+      "accuracy": 0.521,
+      "samples": 6000
+    },
+    {
+      "generator_name": "glide",
+      "accuracy": 0.9746666666666667,
+      "samples": 750
+    },
+    {
+      "generator_name": "midjourney",
+      "accuracy": 0.8670329670329671,
+      "samples": 910
+    },
+    {
+      "generator_name": "real",
+      "accuracy": 0.9503333333333334,
+      "samples": 6000
+    },
+    {
+      "generator_name": "stable_diffusion_v_1_4",
+      "accuracy": 0.9533333333333334,
+      "samples": 750
+    },
+    {
+      "generator_name": "stable_diffusion_v_1_5",
+      "accuracy": 0.952,
+      "samples": 750
+    },
+    {
+      "generator_name": "vqdm",
+      "accuracy": 0.808,
+      "samples": 750
+    },
+    {
+      "generator_name": "wukong",
+      "accuracy": 0.9253333333333333,
+      "samples": 750
+    }
+  ],
+  "unseen_generators": [
+    "biggan"
+  ]
+}

@@ -38,7 +38,10 @@ def evaluate(
     batch_size: int,
     workers: int,
     target_precision: float = TARGET_PRECISION,
+    calibration_from: Path | None = None,
 ) -> dict:
+    """Fit calibration and threshold on the manifest's val split, or reuse them from an earlier
+    metrics.json, which a test-only manifest (no val split) needs."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, checkpoint = load_checkpoint(checkpoint_path, device)
     config = checkpoint["config"]
@@ -52,14 +55,22 @@ def evaluate(
     def scored(part: pd.DataFrame) -> np.ndarray:
         return score(model, part, root, checkpoint, batch_size, workers, device)
 
-    logits = scored(validation)
-    labels = validation["label"].to_numpy()
-    calibration = metrics.fit_calibration(labels, logits)
-    uncalibrated = metrics.sigmoid(logits)
-    calibrated = metrics.calibrated_probability(logits, calibration)
-    choice = metrics.threshold_for_precision(labels, calibrated, target_precision)
+    if calibration_from:
+        served = json.loads(calibration_from.read_text(encoding="utf-8"))
+        calibration, choice = served["calibration"], served["threshold_choice"]
+        tradeoff, val_ece = None, (None, None)
+    else:
+        logits = scored(validation)
+        labels = validation["label"].to_numpy()
+        calibration = metrics.fit_calibration(labels, logits)
+        calibrated = metrics.calibrated_probability(logits, calibration)
+        choice = metrics.threshold_for_precision(labels, calibrated, target_precision)
+        tradeoff = metrics.precision_tradeoff(labels, calibrated, TRADEOFF_TARGETS)
+        val_ece = (
+            metrics.expected_calibration_error(labels, metrics.sigmoid(logits)),
+            metrics.expected_calibration_error(labels, calibrated),
+        )
     threshold = choice["threshold"]
-    tradeoff = metrics.precision_tradeoff(labels, calibrated, TRADEOFF_TARGETS)
 
     test_logits = scored(test)
     test_uncalibrated = metrics.sigmoid(test_logits)
@@ -84,8 +95,9 @@ def evaluate(
         "calibration": calibration,
         "threshold_choice": choice,
         "precision_tradeoff_on_val": tradeoff,
-        "val_ece_uncalibrated": metrics.expected_calibration_error(labels, uncalibrated),
-        "val_ece_calibrated": metrics.expected_calibration_error(labels, calibrated),
+        "calibration_from": str(calibration_from) if calibration_from else None,
+        "val_ece_uncalibrated": val_ece[0],
+        "val_ece_calibrated": val_ece[1],
         "test": test_metrics,
         "test_ece_uncalibrated": ece_before,
         "test_ece_calibrated": ece_after,
@@ -120,7 +132,8 @@ def evaluate(
         metrics.reliability_bins(test_labels, test_probabilities),
         ece_before, ece_after, output / "reliability.png",
     )
-    plots.precision_tradeoff_figure(labels, calibrated, threshold, target_precision, output / "threshold.png")
+    if not calibration_from:
+        plots.precision_tradeoff_figure(labels, calibrated, threshold, target_precision, output / "threshold.png")
     plots.generator_figure(report["per_generator"], unseen_names, output / "generators.png")
     return report
 
@@ -133,11 +146,15 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="defaults to ml/eval/results/image/<run>")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--calibration-from", type=Path, help="metrics.json whose calibration and threshold to reuse")
     args = parser.parse_args()
 
     name = args.checkpoint.parent.name
     output = args.output or Path("ml/eval/results/image") / name
-    report = evaluate(args.checkpoint, args.manifest, args.data_root, output, args.batch_size, args.workers)
+    report = evaluate(
+        args.checkpoint, args.manifest, args.data_root, output, args.batch_size, args.workers,
+        calibration_from=args.calibration_from,
+    )
     print(json.dumps({key: report[key] for key in ("name", "warnings", "calibration", "threshold_choice", "test")}, indent=2))
     print(f"results: {output}")
 
