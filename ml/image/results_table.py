@@ -20,6 +20,8 @@ def collect(results_dir: Path, onnx_dir: Path) -> pd.DataFrame:
     rows = []
     for path in sorted(results_dir.glob("*/metrics.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
+        if report.get("calibration_from"):
+            continue  # cross-dataset report: its test set is another dataset
         test, unseen = report["test"], report["unseen"]
         interval = test["auc_interval"]
         row = {

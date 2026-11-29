@@ -179,6 +179,24 @@ trained on & 0.981 & 0.906 & 91.1\% & 52.0\% \\
 \end{tabular}
 \end{table}
 
+A third model added 20,000 images from a public Kaggle set of Stable Diffusion, Midjourney and DALL-E images with Pexels, Unsplash and WikiArt originals. Table~\ref{tab:image-outside} scores it and the served model on that set's test split and on 10,000 AI versions of Shutterstock photos with their originals, which neither model saw, using each model's own calibration and threshold. The new data lifts AUC on its own test split from 0.714 to 0.964 but lowers it on Shutterstock from 0.837 to 0.818, so the served model was kept. Both models flag 14--18\% of the real Shutterstock photos, against about 5\% of ImageNet photos.
+
+\begin{table}[t]
+\centering
+\caption{Served model (2.0.0) and the model also trained on the Kaggle set (3.0.0). AUC with 95\% bootstrap interval; recall on AI images and accuracy on real photos at each model's threshold.}
+\label{tab:image-outside}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Test set} & \textbf{Model} & \textbf{AUC} & \textbf{AI} & \textbf{Real} \\
+\midrule
+Kaggle test split & 2.0.0 & 0.714 (0.696--0.730) & 48.7\% & 81.6\% \\
+ & 3.0.0 & \textbf{0.964} (0.957--0.970) & \textbf{87.9\%} & \textbf{93.7\%} \\
+Shutterstock & 2.0.0 & \textbf{0.837} (0.828--0.844) & \textbf{69.9\%} & 82.3\% \\
+ & 3.0.0 & 0.818 (0.810--0.826) & 58.0\% & \textbf{86.0\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 The LCNN with LFCC was trained on a Kaggle T4. Epochs took about 23 minutes, validation AUC peaked at 0.998, and early stopping ended training after nine epochs. Table~\ref{tab:audio} scores it on the official ASVspoof 2019 LA evaluation partition, with the clip score taken as the mean logit over 4-second windows. Attacks A16 and A19 reuse the algorithms of training attacks A04 and A06; the other eleven evaluation attacks never appear in training. On the familiar attacks the EER is 4.3\% and the min t-DCF 0.135. On the unseen attacks the EER rises to 15.2\%, and per-attack EER ranges from 0.0\% (A09) to 34.6\% (A10). Fine-tuned wav2vec~2.0 does better on both splits, with 1.4\% EER and 0.041 min t-DCF on the known attacks and 9.8\% EER on the unseen ones. WavLM reaches 10.7\% EER on the unseen attacks but 12.5\% on the known ones, mostly because of A19 (18.8\% EER). A10 stays near 33\% EER for all three models. The LCNN remains the served model because it is 2.2\,MB against 379\,MB for wav2vec~2.0 and runs about 35 times faster on a CPU (Table~\ref{tab:latency}).
 
 \begin{table}[t]
@@ -274,7 +292,7 @@ wav2vec2 & 378.9 & 30.5\,s & 9.8\,s \\
 
 \section{Conclusion}
 
-TruthLens provides explainable image, audio and text detection with leak-free splits and CPU serving. Fine-tuning RoBERTa lifts the text detector from 0.782 to 0.997 AUC on MAGE and keeps it at 0.997 on HC3, but its bias against non-native writers remains. The LCNN audio detector reaches 4.3\% EER on known ASVspoof attacks but 15.2\% on unseen ones; wav2vec~2.0 lowers this to 1.4\% and 9.8\%. Every image backbone scores at least 0.998 AUC on GenImage ADM, but on unseen BigGAN images they range from 0.901 to 0.980, and a model trained without augmentation falls to 0.650. Training on seven generators lifts Midjourney recall to 91.1\%, but with Midjourney held out the same model catches only 45.5\%, so each new generator needs training data. The next steps are a smaller self-supervised audio model that runs on a CPU, and measuring the ensemble's robustness to paraphrasing.
+TruthLens provides explainable image, audio and text detection with leak-free splits and CPU serving. Fine-tuning RoBERTa lifts the text detector from 0.782 to 0.997 AUC on MAGE and keeps it at 0.997 on HC3, but its bias against non-native writers remains. The LCNN audio detector reaches 4.3\% EER on known ASVspoof attacks but 15.2\% on unseen ones; wav2vec~2.0 lowers this to 1.4\% and 9.8\%. Every image backbone scores at least 0.998 AUC on GenImage ADM, but on unseen BigGAN images they range from 0.901 to 0.980, and a model trained without augmentation falls to 0.650. Training on seven generators lifts Midjourney recall to 91.1\%, but with Midjourney held out the same model catches only 45.5\%, so each new generator needs training data, and a gain on one extra dataset did not carry over to Shutterstock photos, where the served model flags 17.7\% of real images. The next steps are a smaller self-supervised audio model that runs on a CPU, and measuring the ensemble's robustness to paraphrasing.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

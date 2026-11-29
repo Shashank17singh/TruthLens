@@ -299,6 +299,8 @@ def test_test_only_manifest_reuses_the_served_calibration(trained, tmp_path):
     assert report["calibration"] == served["calibration"]
     assert report["threshold_choice"] == served["threshold_choice"]
     assert report["test"]["samples"] == len(outside)
+    # A cross-dataset report scores a different test set, so it stays out of the model comparison.
+    assert len(results_table.collect(tmp_path, tmp_path / "onnx")) == 1
 
 
 def test_onnx_export_matches_pytorch_and_handles_any_batch(trained, tmp_path):

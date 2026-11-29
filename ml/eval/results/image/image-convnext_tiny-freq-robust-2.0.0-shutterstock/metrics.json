@@ -1,0 +1,65 @@
+{
+  "name": "image-convnext_tiny-freq-robust-2.0.0",
+  "model": "convnext_tiny",
+  "use_frequency": true,
+  "augment": "robust",
+  "best_epoch": 1,
+  "best_val_auc": 0.9837566372591358,
+  "warnings": [],
+  "calibration": {
+    "temperature": 0.7457169709518863,
+    "bias": -0.4591019088712164
+  },
+  "threshold_choice": {
+    "threshold": 0.6258742099727969,
+    "target_precision": 0.95,
+    "reached": true,
+    "precision": 0.9500280741156654,
+    "recall": 0.9394780677401444
+  },
+  "precision_tradeoff_on_val": null,
+  "calibration_from": "ml/eval/results/image/image-convnext_tiny-freq-robust-2.0.0/metrics.json",
+  "val_ece_uncalibrated": null,
+  "val_ece_calibrated": null,
+  "test": {
+    "threshold": 0.6258742099727969,
+    "accuracy": 0.7612,
+    "precision": 0.7981735159817351,
+    "recall": 0.6992,
+    "f1": 0.7454157782515991,
+    "roc_auc": 0.83646302,
+    "confusion_matrix": [
+      [
+        4116,
+        884
+      ],
+      [
+        1504,
+        3496
+      ]
+    ],
+    "samples": 10000,
+    "auc_interval": {
+      "low": 0.8282469713457221,
+      "high": 0.8439637370102179,
+      "rounds": 1000,
+      "groups": 10000
+    }
+  },
+  "test_ece_uncalibrated": 0.1032473584666848,
+  "test_ece_calibrated": 0.14282423588909676,
+  "unseen": null,
+  "per_generator": [
+    {
+      "generator_name": "real",
+      "accuracy": 0.8232,
+      "samples": 5000
+    },
+    {
+      "generator_name": "shutterstock_ai",
+      "accuracy": 0.6992,
+      "samples": 5000
+    }
+  ],
+  "unseen_generators": []
+}

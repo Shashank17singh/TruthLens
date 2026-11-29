@@ -37,6 +37,22 @@ Two runs of ConvNeXt-Tiny with the frequency branch and `robust` augmentation, o
 - Adding Midjourney cost BigGAN recall (68.3% to 52.0%) and some VQDM recall. Each run was trained once, so part of that gap may be run-to-run noise.
 - The served model flags 6.1% of real photos as AI at its threshold, against 4.4% for the ADM-only model below.
 
+### Commercial generators and an outside test
+
+A third run, `3.0.0`, added a Kaggle set of Stable Diffusion, Midjourney and DALL-E images with real photos from Pexels, Unsplash and WikiArt ([`aivr`](../common/datasets.yaml), a 20,000-image subset). Both `2.0.0` and `3.0.0` were then scored on 10,000 AI versions of Shutterstock photos and their originals ([`shutterstock`](../common/datasets.yaml)), which neither model saw, using each model's served calibration and threshold (`evaluate --calibration-from`). The notebooks are [kaggle_image_modern.ipynb](../../notebooks/kaggle_image_modern.ipynb) and [kaggle_image_crosseval.py](../../notebooks/kaggle_image_crosseval.py).
+
+| Test set | Model | AUC (95% interval) | AI images detected | Real photos correct |
+|---|---|---|---|---|
+| `aivr` test split (3,000) | `2.0.0` | 0.714 (0.696 to 0.730) | 48.7% | 81.6% |
+| | `3.0.0` (trained on `aivr`) | 0.964 (0.957 to 0.970) | 87.9% | 93.7% |
+| Shutterstock (10,000, unseen by both) | `2.0.0` | **0.837** (0.828 to 0.844) | **69.9%** | 82.3% |
+| | `3.0.0` | 0.818 (0.810 to 0.826) | 58.0% | **86.0%** |
+| GenImage test split | `3.0.0` | 0.977 (0.974 to 0.979), 12,910 images | 90.7% | 95.0% |
+
+- Training on `aivr` lifted `3.0.0` on `aivr`'s own test split, but not on Shutterstock, where it ranks images slightly worse than `2.0.0`. A gain on a dataset the model trained on says little about new sources.
+- Both models mark 14% to 18% of real Shutterstock photos as AI, against about 5% of ImageNet photos. Real-world photos are harder than the benchmark suggests.
+- `2.0.0` stays the served model.
+
 ### ADM-only model
 
 One run on a Kaggle T4: ConvNeXt-Tiny with the frequency branch and `robust` augmentation, trained on 20,000 GenImage ADM images and 20,000 ImageNet originals with a grouped 70/15/15 split. Each epoch of 583 steps took about 202 seconds. Validation AUC peaked at 0.99985 after epoch 4, and training stopped after epoch 9 when it had not improved for five epochs. The threshold was set on validation to reach 95% precision. Full output is in [ml/eval/results/image/](../eval/results/image/).
