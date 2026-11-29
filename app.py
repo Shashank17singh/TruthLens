@@ -152,9 +152,9 @@ demo.app.include_router(websocket_router, prefix=prefix)
 
 # Mount React static assets onto demo.app
 dist_dir = BASE_DIR / "dist"
-assets_dir = dist_dir / "assets"
+assets_dir = dist_dir / "assets"  # served at /app/assets: Gradio owns /assets for its own bundle
 if assets_dir.exists():
-    demo.app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+    demo.app.mount("/app/assets", StaticFiles(directory=str(assets_dir)), name="react-assets")
 
 
 @demo.app.get("/app", include_in_schema=False)
@@ -178,7 +178,7 @@ if __name__ == "__main__":
     server.include_router(fastapi_app.router)
 
     if assets_dir.exists():
-        server.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+        server.mount("/app/assets", StaticFiles(directory=str(assets_dir)), name="react-assets")
 
     @server.get("/app", include_in_schema=False)
     @server.get("/app/{full_path:path}", include_in_schema=False)
