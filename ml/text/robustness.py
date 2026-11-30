@@ -27,7 +27,7 @@ from ml.text.ensemble import TRANSFORMER, probabilities
 from ml.text.features import FEATURES, ModelPair, split_sentences, text_features
 
 PARAPHRASER = "humarin/chatgpt_paraphraser_on_T5_base"
-SHORT_LENGTHS = (50, 75)
+SHORT_LENGTHS = (50, 75, 90)  # 90: just under the 100-word cutoff for a verdict
 EDIT_SHARES = (0.25, 0.5)
 
 
