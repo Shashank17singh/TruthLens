@@ -37,3 +37,9 @@ def test_missing_checkpoint_comes_from_the_hub_repo(tmp_path, monkeypatch):
     assert calls == [("me/models", "model.onnx")]
     present = module.settings.repo_root / "backend" / "models.yaml"
     assert module.local_or_hub("backend/models.yaml", "me/models") == present and len(calls) == 1
+
+
+def test_text_threshold_is_the_one_the_label_uses():
+    from ml.text.detector import AI_FROM
+
+    assert registry.get_model_info("text")["decision_threshold"] == AI_FROM

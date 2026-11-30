@@ -39,5 +39,5 @@ models:
     ensemble_meta_file: "checkpoints/text/meta-ensemble-1.1.0.joblib"
     transformer_checkpoint: "checkpoints/text/text-roberta-1.0.0/text-roberta-1.0.0-best.pt"
     transformer_hub_repo: "shashank17singh/truthlens-text-roberta"  # used when the checkpoint is not on disk
-    decision_threshold: 0.50
+    decision_threshold: 0.65  # where the label turns "likely AI" (detector.AI_FROM); the evaluation threshold is 0.4503, so 0.35-0.65 abstains as "mixed"
     disclaimer: "This result is probabilistic. Detectors make mistakes, and they flag non-native English writers more often. Never use it alone to decide academic misconduct or any other penalty."

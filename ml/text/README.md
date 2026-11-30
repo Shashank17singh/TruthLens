@@ -67,6 +67,8 @@ The transformer cuts false positives for native writers. It still flags most TOE
 
 Fewer non-native writers are flagged, at a small cost in AI detection, but half of the TOEFL essays are still flagged. The robustness table above was measured on 1.0.0.
 
+The tables use the evaluation threshold (0.450 for 1.1.0). The served label is stricter: it says likely AI from 0.65, likely human below 0.35, and mixed in between. On the 1.1.0 features, 2 to 4% of texts fall in that band, and the label flags fewer humans than the threshold does (HC3: 6.2% against 8.2%; bias set: 15.1% against 17.3%), at the cost of a few AI texts (MAGE test: 94.8% labelled likely AI against 96.6% recall).
+
 
 **Statistics only.** This is the same regression without the transformer, trained on 4,999 MAGE texts. It scores 0.785 AUC on validation (2,001 texts) and 0.782 (0.767 to 0.797) on the test set (3,999 texts), with accuracy 0.721 at its threshold of 0.617. The file is `ml/eval/results/text/statistics/metrics.json`.
 
