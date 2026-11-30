@@ -65,7 +65,9 @@ The transformer cuts false positives for native writers. It still flags most TOE
 | MAGE unseen LLaMA texts detected (1,999) | 90.1% | 87.8% |
 | HC3 accuracy (2,000) | 0.942 | 0.951, AUC 0.989 (0.984 to 0.994) |
 
-Fewer non-native writers are flagged, at a small cost in AI detection, but half of the TOEFL essays are still flagged. The robustness table above was measured on 1.0.0.
+Fewer non-native writers are flagged, at a small cost in AI detection, but half of the TOEFL essays are still flagged.
+
+**Version 1.2.0 (not served): RoBERTa itself fine-tuned on MAGE plus ELLIPSE.** Same recipe as 1.0.0 (4 epochs of 3,000 steps on a Kaggle T4, best validation AUC 0.994), with the ELLIPSE train essays added, then the meta-classifier refit as in 1.1.0 (`roberta-1.2.0/metrics.json`). It detects more AI text (92.9% of unseen LLaMA texts, bias set AUC 0.892) and flags only 1.9% of ELLIPSE test essays, but it does not help on TOEFL (53.9% flagged) and flags more native human writing: 21.4% of college essays and 14.5% of CS224N texts, against 8.6% and 10.3% for 1.1.0. Wrongly flagging people is the harm that matters here, so 1.1.0 stays served. The robustness table above was measured on 1.0.0.
 
 The tables use the evaluation threshold (0.450 for 1.1.0). The served label is stricter: it says likely AI from 0.65, likely human below 0.35, and mixed in between. On the 1.1.0 features, 2 to 4% of texts fall in that band, and the label flags fewer humans than the threshold does (HC3: 6.2% against 8.2%; bias set: 15.1% against 17.3%), at the cost of a few AI texts (MAGE test: 94.8% labelled likely AI against 96.6% recall).
 

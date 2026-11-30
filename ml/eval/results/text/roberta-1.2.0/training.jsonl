@@ -1,0 +1,4 @@
+{"step": 1500, "epoch": 0, "train_loss": 0.3212595403439676, "val_auc": 0.9885310627167795, "best_val_auc": 0.9885310627167795, "learning_rate": 2e-05, "epoch_seconds": 1571.773400035}
+{"step": 3000, "epoch": 1, "train_loss": 0.13272418897412716, "val_auc": 0.9875498896395583, "best_val_auc": 0.9885310627167795, "learning_rate": 1.5000000000000002e-05, "epoch_seconds": 1590.2974982069995}
+{"step": 4500, "epoch": 2, "train_loss": 0.08360481072939971, "val_auc": 0.9937487669094425, "best_val_auc": 0.9937487669094425, "learning_rate": 5.000000000000003e-06, "epoch_seconds": 1588.4187974670003}
+{"step": 6000, "epoch": 3, "train_loss": 0.06588300213727052, "val_auc": 0.9942287702176711, "best_val_auc": 0.9942287702176711, "learning_rate": 0.0, "epoch_seconds": 1586.3545991700003}
