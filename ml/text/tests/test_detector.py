@@ -222,6 +222,19 @@ def test_overall_score_follows_the_transformer_when_an_ensemble_is_given(pair):
     assert score(4.0) > 0.9 and score(-4.0) < 0.1
 
 
+def test_short_texts_get_no_confident_label(pair):
+    # Robustness run: at 50 words the ensemble flagged 54% of human texts, so short texts stay inconclusive.
+    class Confident:
+        feature_names = [*FEATURES, ensemble.TRANSFORMER]
+
+        def predict_proba(self, rows):
+            return np.array([[0.01, 0.99]])
+
+    short = "The river city was a story. A game of music in the market. It was science."
+    result = detector.TextDetector(pair, fitted_meta(pair), "1.0.0", ensemble=Confident(), transformer=lambda _: 0.0).analyze(short)
+    assert result["probability"] > 0.9 and result["label"] == "mixed"
+
+
 def test_label_rules():
     sentence = lambda p: detector.Sentence(0, 1, "one two three four", p)
     assert detector.label_for(0.9, [sentence(0.9)]) == "likely AI"

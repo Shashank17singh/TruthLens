@@ -4,7 +4,7 @@ import time
 from typing import Any
 
 from backend.app.inference.registry import registry
-from ml.text.detector import DISCLAIMER, TextDetector
+from ml.text.detector import DISCLAIMER, SHORT_WORDS, TextDetector
 
 
 def run_text_inference(text: str) -> tuple[dict[str, Any], dict[str, bytes]]:
@@ -38,7 +38,9 @@ def run_text_inference(text: str) -> tuple[dict[str, Any], dict[str, bytes]]:
     }
     verdict_label = verdict_label_map.get(label, "Mixed")
 
-    if verdict == "likely_fake":
+    if analysis.get("words", 0) < SHORT_WORDS:
+        explanation = f"Too short for a verdict: give at least {SHORT_WORDS} words."
+    elif verdict == "likely_fake":
         explanation = "Uniform perplexity and low burstiness characteristic of large language models."
     elif verdict == "likely_real":
         explanation = "High syntactic variance, dynamic burstiness, and natural human vocabulary distribution."

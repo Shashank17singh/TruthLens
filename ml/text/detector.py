@@ -102,7 +102,8 @@ class TextDetector:
         words = len(text.split())
         return {
             "probability": overall,
-            "label": label_for(overall, sentences),
+            # Under SHORT_WORDS the score is unreliable (54% of 50-word human excerpts flagged), so no verdict.
+            "label": "mixed" if words < SHORT_WORDS else label_for(overall, sentences),
             "confidence_band": {"low": float(low), "high": float(high), "level": 0.9},
             "sentences": [asdict(sentence) for sentence in sentences],
             "words": words,
