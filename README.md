@@ -45,7 +45,7 @@ graph TD
     I --> J[ONNX Export]
 
     E --> N(LFCC Audio Front-End)
-    N --> O(LCNN Voice Classifier)
+    N --> O(wav2vec 2.0 Voice Classifier)
     O --> P[Sliding Window Aggregator]
 
     E --> Q(Token Perplexity & Burstiness)
@@ -128,6 +128,8 @@ Only results from real training runs are listed. All models were trained on a Ka
 | **Audio: WavLM** (not served) | ASVspoof 2019 LA evaluation, attacks A16 and A19 | 17,182 | 0.931 (0.923 to 0.938) | EER 12.5%, min t-DCF 0.316 |
 | | ASVspoof 2019 LA evaluation, 11 unseen attacks | 61,406 | 0.954 (0.949 to 0.959) | EER 10.7% |
 
+Text 1.1.0, the served text model, refits the meta-classifier with 2,682 essays by English learners from the ELLIPSE corpus (CC BY 4.0). No TOEFL essay is used for training. It lowers TOEFL false positives from 61.8% to 51.7%, so the bias is reduced, not removed. Fine-tuning RoBERTa itself on the same essays (1.2.0) detected more AI text, but it flagged 21.4% of native college essays, so it is not served. Against paraphrasing, 1.1.0 still detects 85.7% of AI texts. Under 100 words the score is unreliable: at 50 words it flags 62.0% of human texts. Below 100 words the detector therefore gives no verdict. Details are in [ml/text/README.md](ml/text/README.md).
+
 The served image model used 5,000 AI images and 5,000 ImageNet photos from each of six GenImage generators (ADM, Stable Diffusion 1.4 and 1.5, GLIDE, Wukong, VQDM) plus 6,000 Midjourney images, split 70/15/15 into train, validation and test. At the threshold it flags 6.1% of real test photos as AI. The same setup with Midjourney held out catches only 45.5% of Midjourney images, so the detector does not carry over well to generators it has not seen. On Shutterstock photos from outside its training data it flags 17.7% of real photos. A follow-up model that also trained on a Kaggle set of Stable Diffusion, Midjourney and DALL-E images improved on that set's own test split (AUC 0.714 to 0.964) but not on Shutterstock (0.818), so it was not deployed. An earlier model trained on ADM alone scored 0.9985 on ADM and 0.901 on BigGAN. A grid on that ADM data trained EfficientNet-B0, ConvNeXt-Tiny and ViT-B/16 with and without the DCT branch: all score at least 0.998 on ADM, and on unseen BigGAN they range from 0.901 to 0.980. Repeated runs of the same configuration vary by up to 0.06 on BigGAN, so that ranking is not reliable. Audio scores are the mean over 4-second windows. Per-attack EER on unseen attacks ranges from 0.0% (A09) to 34.6% (A10). wav2vec 2.0 has the lowest EER on both splits, so it is the one served, even though at 379 MB it is far slower than the 2.2 MB LCNN: a 30-second clip took 14.6 s on four CPU threads of the development laptop. Its ONNX export matches PyTorch to within 1e-6. Full tables are in [ml/text/README.md](ml/text/README.md), [ml/image/README.md](ml/image/README.md) and [ml/eval/results/audio/](ml/eval/results/audio/).
 
 ---
@@ -155,7 +157,7 @@ TruthLens/
 │   │   ├── api/              # REST & WebSocket route handlers (analyze, reports, verify)
 │   │   ├── core/             # Configuration, security, JWT, rate limiting
 │   │   ├── db/               # SQLAlchemy ORM models, SQLite / PostgreSQL session
-│   │   ├── inference/        # Image (Grad-CAM, DCT), audio (LCNN), and text pipelines
+│   │   ├── inference/        # Image (Grad-CAM, DCT), audio (wav2vec 2.0), and text pipelines
 │   │   ├── reports/          # Cryptographic PDF generation & HMAC verification
 │   │   ├── storage/          # MinIO S3 & local filesystem fallback managers
 │   │   └── worker/           # Celery asynchronous task definitions
@@ -173,7 +175,7 @@ TruthLens/
 ├── ml/                       # Machine learning research and pipelines
 │   ├── common/               # Checksum verifiers, leak-free splitters, data cards
 │   ├── image/                # ConvNeXt, EfficientNet, ViT, Grad-CAM, DCT frequency
-│   ├── audio/                # LCNN, LFCC extraction, ASVspoof scoring
+│   ├── audio/                # LCNN, wav2vec 2.0, WavLM, ASVspoof scoring
 │   ├── text/                 # Perplexity, burstiness, GLTR, RoBERTa classifiers
 │   └── eval/                 # Evaluation results and robustness code
 ├── notebooks/                # GPU training workflows & ablation experiments
