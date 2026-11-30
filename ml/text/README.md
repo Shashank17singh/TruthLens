@@ -72,20 +72,20 @@ The tables use the evaluation threshold (0.450 for 1.1.0). The served label is s
 
 **Statistics only.** This is the same regression without the transformer, trained on 4,999 MAGE texts. It scores 0.785 AUC on validation (2,001 texts) and 0.782 (0.767 to 0.797) on the test set (3,999 texts), with accuracy 0.721 at its threshold of 0.617. The file is `ml/eval/results/text/statistics/metrics.json`.
 
-Robustness on the same 300 AI and 300 human MAGE test texts, each model at its own validation threshold (`statistics/robustness.json` and `robustness.json`, run on a Kaggle T4):
+Robustness of text 1.0.0 on the same 300 AI and 300 human MAGE test texts, sampled from the 800-row test feature file, each model at its own validation threshold (`statistics/robustness.json` and `robustness.json`, run on a Kaggle T4):
 
 | Condition | Statistics only | Statistics + RoBERTa (served) |
 |---|---|---|
-| Full AI texts | 71.3% detected | 97.3% detected |
-| Paraphrased by T5 | 47.7% detected | 89.0% detected |
-| A quarter of the sentences replaced by human writing | 47.0% detected | 81.3% detected |
-| Half of the sentences replaced | 37.3% detected | 60.7% detected |
-| First 75 words | 53.7% of AI detected, 23.3% of human flagged | 96.7% of AI detected, 22.0% of human flagged |
-| First 50 words | 37.3% of AI detected, 22.7% of human flagged | 92.7% of AI detected, 54.3% of human flagged |
-| First 90 words | not run in the same setup | 96.0% of AI detected, 13.3% of human flagged |
-| Full human texts | 30.7% flagged | 1.3% flagged |
+| Full AI texts | 76.3% detected | 97.3% detected |
+| Paraphrased by T5 | 54.0% detected | 89.0% detected |
+| A quarter of the sentences replaced by human writing | 46.0% detected | 81.3% detected |
+| Half of the sentences replaced | 37.7% detected | 60.7% detected |
+| First 75 words | 52.7% of AI detected, 26.3% of human flagged | 96.7% of AI detected, 22.0% of human flagged |
+| First 50 words | 37.7% of AI detected, 25.0% of human flagged | 92.7% of AI detected, 54.3% of human flagged |
+| First 90 words | 60.3% of AI detected, 27.0% of human flagged | 96.0% of AI detected, 13.3% of human flagged |
+| Full human texts | 32.7% flagged | 1.3% flagged |
 
-The ensemble holds up much better against paraphrasing and mixed-in human writing, but on 50-word excerpts it flags more than half of the human texts as AI. Human false positives fall from 54.3% at 50 words to 22.0% at 75 and 13.3% at 90, against 1.3% for full texts, so the detector gives no verdict under 100 words. A rerun of the statistics-only model on a GPU did not reproduce its earlier CPU numbers (71.3% vs 76.3% of AI texts detected at the same threshold), so its column stays as first measured and has no 90-word row.
+The ensemble holds up much better against paraphrasing and mixed-in human writing, but on 50-word excerpts it flags more than half of the human texts as AI. Human false positives fall from 54.3% at 50 words to 22.0% at 75 and 13.3% at 90, against 1.3% for full texts, so the detector gives no verdict under 100 words. An earlier statistics-only run drew its 300 + 300 texts from the full 3,999-text test features instead (71.3% detected, 47.7% after paraphrasing); the column above uses the same texts as the ensemble.
 
 DeBERTa-v3-small's first run crashed: it is published in fp16, transformers 5 kept that precision, and mixed-precision training refused to unscale its gradients. The loader now forces float32, which fixed the second run. On the development laptop, one statistics-only `analyze` call took 0.8 seconds for a 79-word text and 10.7 seconds for a 638-word text, while the laptop was short of memory.
 
