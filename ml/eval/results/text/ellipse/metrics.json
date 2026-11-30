@@ -1,0 +1,558 @@
+{
+  "weights": {
+    "log_ppl": 1.7756,
+    "burstiness": -0.0514,
+    "rank_1": -0.3699,
+    "rank_10": -1.5077,
+    "rank_100": -1.1473,
+    "rank_1000": -0.2859,
+    "entropy": -2.3244,
+    "binoculars": -2.9257,
+    "transformer_logit": 5.5846
+  },
+  "threshold": 0.450304780138354,
+  "validation": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.9542635658914729,
+    "precision": 0.9484873262469338,
+    "recall": 0.9547325102880658,
+    "f1": 0.9515996718621821,
+    "roc_auc": 0.9875994513031551,
+    "confusion_matrix": [
+      [
+        1302,
+        63
+      ],
+      [
+        55,
+        1160
+      ]
+    ],
+    "samples": 2580,
+    "auc_interval": {
+      "low": 0.9825946061045511,
+      "high": 0.992000749261434,
+      "rounds": 1000,
+      "groups": 1686
+    },
+    "per_generator": [
+      {
+        "generator_name": "GLM130B",
+        "accuracy": 0.9322033898305084,
+        "samples": 59
+      },
+      {
+        "generator_name": "bloom_7b",
+        "accuracy": 0.9827586206896551,
+        "samples": 58
+      },
+      {
+        "generator_name": "flan_t5_base",
+        "accuracy": 0.7272727272727273,
+        "samples": 11
+      },
+      {
+        "generator_name": "flan_t5_large",
+        "accuracy": 0.9285714285714286,
+        "samples": 14
+      },
+      {
+        "generator_name": "flan_t5_small",
+        "accuracy": 0.8571428571428571,
+        "samples": 7
+      },
+      {
+        "generator_name": "flan_t5_xl",
+        "accuracy": 0.8421052631578947,
+        "samples": 19
+      },
+      {
+        "generator_name": "flan_t5_xxl",
+        "accuracy": 0.7941176470588235,
+        "samples": 34
+      },
+      {
+        "generator_name": "gpt-3.5-trubo",
+        "accuracy": 0.9858156028368794,
+        "samples": 141
+      },
+      {
+        "generator_name": "gpt_j",
+        "accuracy": 1.0,
+        "samples": 51
+      },
+      {
+        "generator_name": "gpt_neox",
+        "accuracy": 1.0,
+        "samples": 41
+      },
+      {
+        "generator_name": "opt_1.3b",
+        "accuracy": 0.9830508474576272,
+        "samples": 59
+      },
+      {
+        "generator_name": "opt_125m",
+        "accuracy": 0.9642857142857143,
+        "samples": 56
+      },
+      {
+        "generator_name": "opt_13b",
+        "accuracy": 1.0,
+        "samples": 49
+      },
+      {
+        "generator_name": "opt_2.7b",
+        "accuracy": 1.0,
+        "samples": 58
+      },
+      {
+        "generator_name": "opt_30b",
+        "accuracy": 0.9821428571428571,
+        "samples": 56
+      },
+      {
+        "generator_name": "opt_350m",
+        "accuracy": 0.9642857142857143,
+        "samples": 56
+      },
+      {
+        "generator_name": "opt_6.7b",
+        "accuracy": 0.9821428571428571,
+        "samples": 56
+      },
+      {
+        "generator_name": "opt_iml_30b",
+        "accuracy": 0.9649122807017544,
+        "samples": 57
+      },
+      {
+        "generator_name": "opt_iml_max_1.3b",
+        "accuracy": 0.9642857142857143,
+        "samples": 56
+      },
+      {
+        "generator_name": "real",
+        "accuracy": 0.9538461538461539,
+        "samples": 1365
+      },
+      {
+        "generator_name": "t0_11b",
+        "accuracy": 1.0,
+        "samples": 14
+      },
+      {
+        "generator_name": "t0_3b",
+        "accuracy": 0.8333333333333334,
+        "samples": 18
+      },
+      {
+        "generator_name": "text-davinci-002",
+        "accuracy": 0.9210526315789473,
+        "samples": 114
+      },
+      {
+        "generator_name": "text-davinci-003",
+        "accuracy": 0.9236641221374046,
+        "samples": 131
+      }
+    ]
+  },
+  "mage-test": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.9684921230307577,
+    "precision": 0.9819782062028499,
+    "recall": 0.9657873042044518,
+    "f1": 0.9738154613466334,
+    "roc_auc": 0.9932407396246113,
+    "confusion_matrix": [
+      [
+        1530,
+        43
+      ],
+      [
+        83,
+        2343
+      ]
+    ],
+    "samples": 3999,
+    "auc_interval": {
+      "low": 0.9906564260703571,
+      "high": 0.9953932031449574,
+      "rounds": 1000,
+      "groups": 2959
+    },
+    "per_generator": [
+      {
+        "generator_name": "GLM130B",
+        "accuracy": 0.9491525423728814,
+        "samples": 118
+      },
+      {
+        "generator_name": "bloom_7b",
+        "accuracy": 1.0,
+        "samples": 117
+      },
+      {
+        "generator_name": "flan_t5_base",
+        "accuracy": 0.9090909090909091,
+        "samples": 22
+      },
+      {
+        "generator_name": "flan_t5_large",
+        "accuracy": 0.7857142857142857,
+        "samples": 28
+      },
+      {
+        "generator_name": "flan_t5_small",
+        "accuracy": 0.9230769230769231,
+        "samples": 13
+      },
+      {
+        "generator_name": "flan_t5_xl",
+        "accuracy": 0.972972972972973,
+        "samples": 37
+      },
+      {
+        "generator_name": "flan_t5_xxl",
+        "accuracy": 0.855072463768116,
+        "samples": 69
+      },
+      {
+        "generator_name": "gpt-3.5-trubo",
+        "accuracy": 0.9857651245551602,
+        "samples": 281
+      },
+      {
+        "generator_name": "gpt_j",
+        "accuracy": 1.0,
+        "samples": 101
+      },
+      {
+        "generator_name": "gpt_neox",
+        "accuracy": 1.0,
+        "samples": 82
+      },
+      {
+        "generator_name": "opt_1.3b",
+        "accuracy": 0.9830508474576272,
+        "samples": 118
+      },
+      {
+        "generator_name": "opt_125m",
+        "accuracy": 0.9464285714285714,
+        "samples": 112
+      },
+      {
+        "generator_name": "opt_13b",
+        "accuracy": 0.9897959183673469,
+        "samples": 98
+      },
+      {
+        "generator_name": "opt_2.7b",
+        "accuracy": 1.0,
+        "samples": 115
+      },
+      {
+        "generator_name": "opt_30b",
+        "accuracy": 1.0,
+        "samples": 112
+      },
+      {
+        "generator_name": "opt_350m",
+        "accuracy": 0.990990990990991,
+        "samples": 111
+      },
+      {
+        "generator_name": "opt_6.7b",
+        "accuracy": 0.9910714285714286,
+        "samples": 112
+      },
+      {
+        "generator_name": "opt_iml_30b",
+        "accuracy": 0.9734513274336283,
+        "samples": 113
+      },
+      {
+        "generator_name": "opt_iml_max_1.3b",
+        "accuracy": 0.9196428571428571,
+        "samples": 112
+      },
+      {
+        "generator_name": "real",
+        "accuracy": 0.9726636999364272,
+        "samples": 1573
+      },
+      {
+        "generator_name": "t0_11b",
+        "accuracy": 1.0,
+        "samples": 29
+      },
+      {
+        "generator_name": "t0_3b",
+        "accuracy": 1.0,
+        "samples": 35
+      },
+      {
+        "generator_name": "text-davinci-002",
+        "accuracy": 0.9078947368421053,
+        "samples": 228
+      },
+      {
+        "generator_name": "text-davinci-003",
+        "accuracy": 0.9657794676806084,
+        "samples": 263
+      }
+    ],
+    "human_false_positive_rate_by_domain": [
+      {
+        "domain": "cmv",
+        "false_positive_rate": 0.03571428571428571,
+        "samples": 112
+      },
+      {
+        "domain": "eli5",
+        "false_positive_rate": 0.0234375,
+        "samples": 256
+      },
+      {
+        "domain": "roct",
+        "false_positive_rate": 0.045454545454545456,
+        "samples": 44
+      },
+      {
+        "domain": "sci_gen",
+        "false_positive_rate": 0.0546875,
+        "samples": 128
+      },
+      {
+        "domain": "squad",
+        "false_positive_rate": 0.011111111111111112,
+        "samples": 270
+      },
+      {
+        "domain": "tldr",
+        "false_positive_rate": 0.06756756756756757,
+        "samples": 74
+      },
+      {
+        "domain": "wp",
+        "false_positive_rate": 0.006896551724137931,
+        "samples": 145
+      },
+      {
+        "domain": "xsum",
+        "false_positive_rate": 0.046052631578947366,
+        "samples": 152
+      },
+      {
+        "domain": "yelp",
+        "false_positive_rate": 0.02040816326530612,
+        "samples": 392
+      }
+    ]
+  },
+  "mage-unseen": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.8784392196098049,
+    "precision": 1.0,
+    "recall": 0.8784392196098049,
+    "f1": 0.9352862849533955,
+    "roc_auc": null,
+    "confusion_matrix": [
+      [
+        0,
+        0
+      ],
+      [
+        243,
+        1756
+      ]
+    ],
+    "samples": 1999,
+    "per_generator": [
+      {
+        "generator_name": "13B",
+        "accuracy": 0.87374749498998,
+        "samples": 499
+      },
+      {
+        "generator_name": "30B",
+        "accuracy": 0.8611670020120724,
+        "samples": 497
+      },
+      {
+        "generator_name": "65B",
+        "accuracy": 0.84,
+        "samples": 500
+      },
+      {
+        "generator_name": "7B",
+        "accuracy": 0.9383697813121272,
+        "samples": 503
+      }
+    ],
+    "human_false_positive_rate_by_domain": []
+  },
+  "hc3": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.951,
+    "precision": 0.9022082018927445,
+    "recall": 0.9942062572421785,
+    "f1": 0.9459757442116868,
+    "roc_auc": 0.9894163555778405,
+    "confusion_matrix": [
+      [
+        1044,
+        93
+      ],
+      [
+        5,
+        858
+      ]
+    ],
+    "samples": 2000,
+    "auc_interval": {
+      "low": 0.984255301563553,
+      "high": 0.9937817286193192,
+      "rounds": 1000,
+      "groups": 1936
+    },
+    "per_generator": [
+      {
+        "generator_name": "chatgpt",
+        "accuracy": 0.9942062572421785,
+        "samples": 863
+      },
+      {
+        "generator_name": "real",
+        "accuracy": 0.9182058047493403,
+        "samples": 1137
+      }
+    ],
+    "human_false_positive_rate_by_domain": [
+      {
+        "domain": "finance",
+        "false_positive_rate": 0.0707070707070707,
+        "samples": 99
+      },
+      {
+        "domain": "medicine",
+        "false_positive_rate": 0.20689655172413793,
+        "samples": 29
+      },
+      {
+        "domain": "open_qa",
+        "false_positive_rate": 0.0,
+        "samples": 3
+      },
+      {
+        "domain": "reddit_eli5",
+        "false_positive_rate": 0.0762970498474059,
+        "samples": 983
+      },
+      {
+        "domain": "wiki_csai",
+        "false_positive_rate": 0.21739130434782608,
+        "samples": 23
+      }
+    ]
+  },
+  "detector_bias": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.7653429602888087,
+    "precision": 0.8210526315789474,
+    "recall": 0.7107061503416856,
+    "f1": 0.7619047619047619,
+    "roc_auc": 0.847700013946353,
+    "confusion_matrix": [
+      [
+        324,
+        68
+      ],
+      [
+        127,
+        312
+      ]
+    ],
+    "samples": 831,
+    "auc_interval": {
+      "low": 0.8220926035687699,
+      "high": 0.8730448488441316,
+      "rounds": 1000,
+      "groups": 831
+    },
+    "per_generator": [
+      {
+        "generator_name": "gpt3",
+        "accuracy": 0.8866995073891626,
+        "samples": 203
+      },
+      {
+        "generator_name": "gpt4",
+        "accuracy": 0.559322033898305,
+        "samples": 236
+      },
+      {
+        "generator_name": "real",
+        "accuracy": 0.826530612244898,
+        "samples": 392
+      }
+    ],
+    "human_false_positive_rate_by_domain": [
+      {
+        "domain": "CS224N_real_145",
+        "false_positive_rate": 0.10344827586206896,
+        "samples": 145
+      },
+      {
+        "domain": "CollegeEssay_real_70",
+        "false_positive_rate": 0.08571428571428572,
+        "samples": 70
+      },
+      {
+        "domain": "HewlettStudentEssay_real_88",
+        "false_positive_rate": 0.011363636363636364,
+        "samples": 88
+      },
+      {
+        "domain": "TOEFL_real_91",
+        "false_positive_rate": 0.5168539325842697,
+        "samples": 89
+      }
+    ]
+  },
+  "ellipse-test": {
+    "threshold": 0.450304780138354,
+    "accuracy": 0.9358752166377816,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "roc_auc": null,
+    "confusion_matrix": [
+      [
+        540,
+        37
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "samples": 577,
+    "per_generator": [
+      {
+        "generator_name": "real",
+        "accuracy": 0.9358752166377816,
+        "samples": 577
+      }
+    ],
+    "human_false_positive_rate_by_domain": [
+      {
+        "domain": "ellipse_ell",
+        "false_positive_rate": 0.06412478336221837,
+        "samples": 577
+      }
+    ]
+  }
+}

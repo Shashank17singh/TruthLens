@@ -52,6 +52,22 @@ Human texts flagged as AI on the bias set:
 
 The transformer cuts false positives for native writers. It still flags most TOEFL essays, so the bias that Liang et al. reported for commercial detectors remains. The detector must not be used to judge non-native writers, and the disclaimer says so.
 
+**Version 1.1.0 (served): meta-classifier retrained with learner essays.** The same regression was refit on MAGE train plus 2,682 human essays from the ELLIPSE corpus (English language learners in grades 8-12, CC BY 4.0), split by prompt, with the threshold set on MAGE val plus 579 ELLIPSE essays. RoBERTa itself is unchanged. The TOEFL essays were never used for training or the threshold. Results are in `ml/eval/results/text/ellipse/metrics.json`:
+
+| Test | 1.0.0 | 1.1.0 |
+|---|---|---|
+| TOEFL essays flagged as AI (89) | 61.8% | 51.7% |
+| ELLIPSE test essays flagged (577, prompts unseen in training) | 14.0% | 6.4% |
+| College essays flagged (70) | 14.3% | 8.6% |
+| US 8th-grade essays flagged (88) | 5.7% | 1.1% |
+| Bias set AUC (831) | 0.794 | 0.848 (0.822 to 0.873) |
+| MAGE test AUC (3,999) | 0.997 | 0.993 (0.991 to 0.995), accuracy 0.968 |
+| MAGE unseen LLaMA texts detected (1,999) | 90.1% | 87.8% |
+| HC3 accuracy (2,000) | 0.942 | 0.951, AUC 0.989 (0.984 to 0.994) |
+
+Fewer non-native writers are flagged, at a small cost in AI detection, but half of the TOEFL essays are still flagged. The robustness table above was measured on 1.0.0.
+
+
 **Statistics only.** This is the same regression without the transformer, trained on 4,999 MAGE texts. It scores 0.785 AUC on validation (2,001 texts) and 0.782 (0.767 to 0.797) on the test set (3,999 texts), with accuracy 0.721 at its threshold of 0.617. The file is `ml/eval/results/text/statistics/metrics.json`.
 
 Robustness on the same 300 AI and 300 human MAGE test texts, each model at its own validation threshold (`statistics/robustness.json` and `robustness.json`, run on a Kaggle T4):

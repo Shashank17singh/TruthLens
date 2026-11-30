@@ -28,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-TruthLens is an open-source system that scores images, audio and text for signs of machine generation and explains each score. It pairs an RGB backbone with a 2D DCT frequency branch and Grad-CAM for images, a Light CNN over LFCC features for audio, and, for text, a logistic regression over GPT-2 statistics and a fine-tuned RoBERTa logit. Every dataset is split so that identities, speakers or prompts never cross between training and test. On the MAGE test set, the text ensemble reaches 0.997 AUC (95\% interval 0.997 to 0.998), detects 90.1\% of text from held-out LLaMA generators, and keeps 0.997 AUC on HC3 after removing rows that overlap MAGE. It still flags 61.8\% of TOEFL essays by non-native writers as AI-written, so it must not be used to judge individual writers. On the ASVspoof 2019 LA evaluation set, the LCNN audio model reaches 4.3\% EER and 0.135 min t-DCF on attacks related to its training attacks, and 15.2\% EER on eleven unseen attacks; a fine-tuned wav2vec~2.0 lowers these to 1.4\% and 9.8\% at 170 times the model size. The image detector, trained on GenImage ADM, reaches 0.9985 AUC on the ADM test split and 0.901 on BigGAN images it never saw; across three backbones and two ablations, ViT-B/16 with the DCT branch transfers best, at 0.980. ConvNeXt-Tiny retrained on seven GenImage generators detects 91.1\% of Midjourney images, against 45.5\% when Midjourney is held out. All models export to ONNX, and the LCNN scores a 30-second clip in 280\,ms on four CPU threads.
+TruthLens is an open-source system that scores images, audio and text for signs of machine generation and explains each score. It pairs an RGB backbone with a 2D DCT frequency branch and Grad-CAM for images, a Light CNN over LFCC features for audio, and, for text, a logistic regression over GPT-2 statistics and a fine-tuned RoBERTa logit. Every dataset is split so that identities, speakers or prompts never cross between training and test. On the MAGE test set, the text ensemble reaches 0.997 AUC (95\% interval 0.997 to 0.998), detects 90.1\% of text from held-out LLaMA generators, and keeps 0.997 AUC on HC3 after removing rows that overlap MAGE. It flags 61.8\% of TOEFL essays by non-native writers as AI-written; refitting its meta-classifier with learner essays lowers this to 51.7\%, which is still too high to judge individual writers. On the ASVspoof 2019 LA evaluation set, the LCNN audio model reaches 4.3\% EER and 0.135 min t-DCF on attacks related to its training attacks, and 15.2\% EER on eleven unseen attacks; a fine-tuned wav2vec~2.0 lowers these to 1.4\% and 9.8\% at 170 times the model size. The image detector, trained on GenImage ADM, reaches 0.9985 AUC on the ADM test split and 0.901 on BigGAN images it never saw; across three backbones and two ablations, ViT-B/16 with the DCT branch transfers best, at 0.980. ConvNeXt-Tiny retrained on seven GenImage generators detects 91.1\% of Midjourney images, against 45.5\% when Midjourney is held out. All models export to ONNX, and the LCNN scores a 30-second clip in 280\,ms on four CPU threads.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -222,19 +222,22 @@ Table~\ref{tab:bias} gives the share of human essays that the ensemble flags as 
 
 \begin{table}[t]
 \centering
-\caption{Human essays flagged as AI-written}
+\caption{Human essays flagged as AI-written, before (1.0.0) and after (1.1.0) adding learner essays to the meta-classifier}
 \label{tab:bias}
-\begin{tabular}{lrr}
+\begin{tabular}{lrrr}
 \toprule
-\textbf{Writers} & \textbf{Essays} & \textbf{Flagged} \\
+\textbf{Writers} & \textbf{Essays} & \textbf{1.0.0} & \textbf{1.1.0} \\
 \midrule
-TOEFL, non-native writers & 89 & 61.8\% \\
-College essays & 70 & 14.3\% \\
-Stanford CS224N & 145 & 8.3\% \\
-US 8th grade (Hewlett) & 88 & 5.7\% \\
+TOEFL, non-native writers & 89 & 61.8\% & 51.7\% \\
+ELLIPSE learners, unseen prompts & 577 & 14.0\% & 6.4\% \\
+College essays & 70 & 14.3\% & 8.6\% \\
+Stanford CS224N & 145 & 8.3\% & 10.3\% \\
+US 8th grade (Hewlett) & 88 & 5.7\% & 1.1\% \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Version 1.1.0 refits the logistic regression on MAGE plus 2,682 human essays from the ELLIPSE corpus~\cite{crossley2023ellipse}, written by English language learners in grades 8 to 12 and split by prompt; RoBERTa is unchanged and no TOEFL essay is used for training or the threshold. It flags fewer human essays in every group except CS224N, and its AUC on the bias set rises from 0.794 to 0.848, at a cost of 0.997 to 0.993 AUC on MAGE and 90.1\% to 87.8\% recall on the unseen LLaMA generators. Half of the TOEFL essays are still flagged, so the bias is reduced, not removed.
 
 \subsection{Robustness of the Text Detectors}
 Table~\ref{tab:robust} tests both text models on the same 300 AI and 300 human MAGE test texts, each at its own validation threshold. Paraphrasing with a T5 model lowers detection from 71.3\% to 47.7\% for the statistics-only model and from 97.3\% to 89.0\% for the ensemble with RoBERTa. Replacing half of the sentences with human writing lowers the ensemble to 60.7\%. On 50-word excerpts the ensemble still detects 92.7\% of AI texts, but it also flags 54.3\% of human texts, so short inputs are not reliable.
@@ -295,7 +298,7 @@ wav2vec2 & 378.9 & 30.5\,s & 9.8\,s \\
 
 \section{Conclusion}
 
-TruthLens provides explainable image, audio and text detection with leak-free splits and CPU serving. Fine-tuning RoBERTa lifts the text detector from 0.782 to 0.997 AUC on MAGE and keeps it at 0.997 on HC3, but its bias against non-native writers remains. The LCNN audio detector reaches 4.3\% EER on known ASVspoof attacks but 15.2\% on unseen ones; wav2vec~2.0 lowers this to 1.4\% and 9.8\%. Every image backbone scores at least 0.998 AUC on GenImage ADM, but on unseen BigGAN images they range from 0.901 to 0.980, and a model trained without augmentation falls to 0.650. Training on seven generators lifts Midjourney recall to 91.1\%, but with Midjourney held out the same model catches only 45.5\%, so each new generator needs training data, and a gain on one extra dataset did not carry over to Shutterstock photos, where the served model flags 17.7\% of real images. The next steps are a smaller self-supervised audio model that runs on a CPU, and measuring the ensemble's robustness to paraphrasing.
+TruthLens provides explainable image, audio and text detection with leak-free splits and CPU serving. Fine-tuning RoBERTa lifts the text detector from 0.782 to 0.997 AUC on MAGE and keeps it at 0.997 on HC3, but its bias against non-native writers remains: adding learner essays to the meta-classifier lowers TOEFL false positives only from 61.8\% to 51.7\%. The LCNN audio detector reaches 4.3\% EER on known ASVspoof attacks but 15.2\% on unseen ones; wav2vec~2.0 lowers this to 1.4\% and 9.8\%. Every image backbone scores at least 0.998 AUC on GenImage ADM, but on unseen BigGAN images they range from 0.901 to 0.980, and a model trained without augmentation falls to 0.650. Training on seven generators lifts Midjourney recall to 91.1\%, but with Midjourney held out the same model catches only 45.5\%, so each new generator needs training data, and a gain on one extra dataset did not carry over to Shutterstock photos, where the served model flags 17.7\% of real images. The next steps are fine-tuning the text transformer itself on non-native writing, and a smaller self-supervised audio model that runs faster on a CPU.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

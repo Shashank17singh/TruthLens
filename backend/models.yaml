@@ -32,9 +32,11 @@ models:
 
   text:
     name: "text-roberta-ensemble"
-    version: "1.0.0"
+    version: "1.1.0"
     meta_file: "checkpoints/text/meta.joblib"  # statistics only: per-sentence scores and the confidence band
-    ensemble_meta_file: "checkpoints/text/meta-ensemble.joblib"  # statistics + RoBERTa logit: the overall score
+    # statistics + RoBERTa logit, trained on MAGE plus ELLIPSE learner essays: the overall score
+    # (ml/eval/results/text/ellipse/metrics.json; 1.0.0 without ELLIPSE was meta-ensemble.joblib)
+    ensemble_meta_file: "checkpoints/text/meta-ensemble-1.1.0.joblib"
     transformer_checkpoint: "checkpoints/text/text-roberta-1.0.0/text-roberta-1.0.0-best.pt"
     transformer_hub_repo: "shashank17singh/truthlens-text-roberta"  # used when the checkpoint is not on disk
     decision_threshold: 0.50
