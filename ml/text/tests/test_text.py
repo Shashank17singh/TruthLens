@@ -153,3 +153,11 @@ def test_ellipse_essays_are_human_and_grouped_by_prompt(tmp_path):
     assert [r.label for r in result] == [REAL] * 3 and {r.generator_name for r in result} == {REAL_GENERATOR}
     assert result[0].group_id == result[1].group_id != result[2].group_id
     assert {r.domain for r in result} == {"ellipse_ell"}
+
+
+def test_csee_essays_are_human_and_keep_repeated_ids_apart(tmp_path):
+    rows = pd.DataFrame({"essay_id": [1, 2, 1], "prompt_id": [1, 1, 2], "essay": ["one", "two", "three"]})
+    rows.to_csv(tmp_path / datasets.CSEE_FILE, index=False)
+    result = list(datasets.csee_records(tmp_path, {}))
+    assert [r.label for r in result] == [REAL] * 3 and {r.domain for r in result} == {"csee_gaokao"}
+    assert len({r.path for r in result}) == 3  # essay id 1 appears under both prompts

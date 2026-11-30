@@ -255,6 +255,25 @@ ellipse:
     - Writers are US students in grades 8-12, which differs from the adult Chinese TOEFL writers in detector_bias.
     - Essays are grouped by their 29 prompts, so each split sees different prompts.
 
+csee:
+  title: Chinese Student English Essay (CSEE)
+  modality: text
+  adapter: ml.text.datasets:csee_records
+  role: Human essays by Chinese English learners, added to text meta-classifier training to reduce false positives on non-native writers
+  licence: CC BY-NC 4.0 (non-commercial research only)
+  access: open
+  homepage: https://huggingface.co/datasets/Xiaochr/Chinese-Student-English-Essay
+  files:
+    - url: https://huggingface.co/datasets/Xiaochr/Chinese-Student-English-Essay/resolve/4b3c29ea6aa66862ab77fe789efd127188fe0adf/CSEE_data.csv
+      name: CSEE_data.csv
+      checksum: sha256:ddca4267564ceedd251b6f3ff366043590d5014f4e4be53e74279cf4178d3e74
+  split:
+    strategy: grouped
+  known_biases:
+    - Every text is human, so it teaches nothing about AI-written learner essays.
+    - Only two prompts, both Gaokao exam letters by Beijing high-school students, so the style is narrow and differs from adult TOEFL essays.
+    - Two prompts cannot be split by prompt, so each essay is its own group and both prompts appear in every split. CSEE test results are therefore optimistic; the TOEFL essays in detector_bias are the real check.
+
 detector_bias:
   title: ChatGPT Detector Bias corpus
   modality: text

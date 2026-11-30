@@ -17,6 +17,7 @@ _MAGE_MACHINE = re.compile(r"^(?P<domain>.+?)_machine_(?P<method>[a-z]+)_(?P<mod
 PROMPT_WORDS = 12
 NATIVE_ESSAYS_FILE = "HewlettStudentEssay_real_88.json"
 ELLIPSE_FILE = "ELLIPSE_Final_github_train.csv"
+CSEE_FILE = "CSEE_data.csv"
 
 
 def prompt_group(text: str) -> str:
@@ -118,4 +119,19 @@ def ellipse_records(raw: Path, entry: dict) -> Iterator[Record]:
                 group_id=f"ellipse/{row['prompt']}",
                 domain="ellipse_ell",
                 text=row["full_text"],
+            )
+
+
+def csee_records(raw: Path, entry: dict) -> Iterator[Record]:
+    """Human exam essays by Chinese high-school English learners. Two prompts only, so each essay is its own group."""
+    with (raw / CSEE_FILE).open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            yield Record(
+                path=f"csee/{row['prompt_id']}/{row['essay_id']}",  # essay ids repeat across the two prompts
+                label=REAL,
+                source_dataset="csee",
+                generator_name=REAL_GENERATOR,
+                group_id=f"csee/{row['prompt_id']}/{row['essay_id']}",
+                domain="csee_gaokao",
+                text=row["essay"],
             )
