@@ -50,7 +50,7 @@ EER per attack (%):
 - wav2vec 2.0 is the strongest model on both splits: EER 1.4% on known attacks and 9.8% on unseen ones, against 4.3% and 15.2% for the LCNN.
 - WavLM does worse on the known attacks (12.5% EER) than on the unseen ones (10.7%). Most of its known-attack errors come from A19 (18.8% EER), so the validation set did not predict its test behaviour.
 - A10 stays near 33% EER for every model, so no model handles that attack.
-- The LCNN is still the one served. As ONNX it is 2.2 MB and scores a 30-second clip in 280 ms on four CPU threads; wav2vec 2.0 is 379 MB and takes 9.8 s.
+- wav2vec 2.0 is the one served, for its lower EER. As ONNX it is 379 MB and took 14.6 s for a 30-second clip on four threads of the development laptop (9.8 s in an earlier measurement); the 2.2 MB LCNN takes 280 ms. The ONNX file lives in the Hub model repo shashank17singh/truthlens-audio-wav2vec2, because the Space's storage is capped at 1 GB.
 
 Each model was trained once. Full output is in [ml/eval/results/audio/](../eval/results/audio/).
 

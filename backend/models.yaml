@@ -16,16 +16,18 @@ models:
     disclaimer: "Results are probabilistic and must not be used alone to make decisions about a person."
 
   audio:
-    # Mean-over-windows calibration and threshold from ml/eval/results/audio/audio-lcnn-lfcc-robust-1.0.0/metrics.json
-    name: "audio-lcnn-lfcc-robust"
+    # Mean-over-windows calibration and threshold from ml/eval/results/audio/audio-wav2vec2-wave-robust-1.0.0/metrics.json
+    name: "audio-wav2vec2-wave-robust"
     version: "1.0.0"
-    onnx_file: "checkpoints/onnx/audio-lcnn-lfcc-robust-1.0.0.onnx"
+    onnx_file: "checkpoints/onnx/audio-wav2vec2-wave-robust-1.0.0.onnx"
+    hub_repo: "shashank17singh/truthlens-audio-wav2vec2"  # used when the ONNX file is not on disk
+    threads: 4  # wav2vec2 is ~4x slower on one thread
     sample_rate: 16000
     clip_seconds: 4.0
     window_overlap: 0.5
-    decision_threshold: 0.883203
-    temperature: 0.320716
-    bias: 4.09388
+    decision_threshold: 0.996001
+    temperature: 0.58675
+    bias: 0.418319
     disclaimer: "Results are probabilistic and must not be used alone to make decisions about a person."
 
   text:

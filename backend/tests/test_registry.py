@@ -24,3 +24,16 @@ def test_missing_models_yaml_is_an_error_not_an_untrained_default(tmp_path):
 
     with pytest.raises(FileNotFoundError):
         ModelRegistry(tmp_path / "missing.yaml")
+
+
+def test_missing_checkpoint_comes_from_the_hub_repo(tmp_path, monkeypatch):
+    import huggingface_hub
+
+    from backend.app.inference import registry as module
+
+    calls = []
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda repo, name: calls.append((repo, name)) or str(tmp_path / name))
+    assert module.local_or_hub("checkpoints/nowhere/model.onnx", "me/models") == tmp_path / "model.onnx"
+    assert calls == [("me/models", "model.onnx")]
+    present = module.settings.repo_root / "backend" / "models.yaml"
+    assert module.local_or_hub("backend/models.yaml", "me/models") == present and len(calls) == 1

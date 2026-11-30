@@ -13,6 +13,16 @@ from backend.app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+def local_or_hub(relative: str, hub_repo: str | None) -> Path:
+    """A checkpoint on disk, or else downloaded from `hub_repo`: the Space's 1 GB storage can't hold the large models."""
+    path = settings.repo_root / relative
+    if path.exists() or not hub_repo:
+        return path
+    from huggingface_hub import hf_hub_download
+
+    return Path(hf_hub_download(hub_repo, path.name))
+
+
 class ModelRegistry:
     def __init__(self, config_path: str | Path | None = None):
         self.config_path = Path(config_path or (settings.repo_root / settings.MODELS_YAML_PATH))
@@ -39,12 +49,11 @@ class ModelRegistry:
     def get_image_session(self) -> tuple[onnxruntime.InferenceSession, dict[str, Any]]:
         info = self.get_model_info("image")
         if self._image_session is None:
-            onnx_rel = info["onnx_file"]
-            onnx_path = settings.repo_root / onnx_rel
+            onnx_path = local_or_hub(info["onnx_file"], info.get("hub_repo"))
             if not onnx_path.exists():
                 raise FileNotFoundError(f"Image ONNX model not found: {onnx_path}")
             options = onnxruntime.SessionOptions()
-            options.intra_op_num_threads = 2
+            options.intra_op_num_threads = int(info.get("threads", 2))
             self._image_session = onnxruntime.InferenceSession(
                 str(onnx_path), options, providers=["CPUExecutionProvider"]
             )
@@ -66,12 +75,11 @@ class ModelRegistry:
     def get_audio_session(self) -> tuple[onnxruntime.InferenceSession, dict[str, Any]]:
         info = self.get_model_info("audio")
         if self._audio_session is None:
-            onnx_rel = info["onnx_file"]
-            onnx_path = settings.repo_root / onnx_rel
+            onnx_path = local_or_hub(info["onnx_file"], info.get("hub_repo"))
             if not onnx_path.exists():
                 raise FileNotFoundError(f"Audio ONNX model not found: {onnx_path}")
             options = onnxruntime.SessionOptions()
-            options.intra_op_num_threads = 2
+            options.intra_op_num_threads = int(info.get("threads", 2))
             self._audio_session = onnxruntime.InferenceSession(
                 str(onnx_path), options, providers=["CPUExecutionProvider"]
             )
@@ -105,12 +113,7 @@ class ModelRegistry:
             from ml.text.model import load_checkpoint, score_text
 
             ensemble = joblib.load(settings.repo_root / info["ensemble_meta_file"])
-            checkpoint = settings.repo_root / info["transformer_checkpoint"]
-            if not checkpoint.exists() and info.get("transformer_hub_repo"):
-                # The Space's 1 GB storage can't hold the 499 MB checkpoint, so it lives in a model repo.
-                from huggingface_hub import hf_hub_download
-
-                checkpoint = Path(hf_hub_download(info["transformer_hub_repo"], checkpoint.name))
+            checkpoint = local_or_hub(info["transformer_checkpoint"], info.get("transformer_hub_repo"))
             model, tokenizer, config = load_checkpoint(checkpoint, device="cpu")
             transformer = lambda text: score_text(model, tokenizer, text, config["max_length"], config["stride"])  # noqa: E731
             self._text_ensemble = (ensemble, transformer)

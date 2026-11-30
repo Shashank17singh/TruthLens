@@ -120,7 +120,7 @@ def run_audio_inference(audio_bytes: bytes) -> tuple[dict[str, Any], dict[str, b
     latency_ms = int((time.perf_counter() - start_time) * 1000)
 
     result_data = {
-        "model_name": info.get("name", "audio-lcnn-lfcc"),
+        "model_name": info.get("name", "audio-wav2vec2-wave-robust"),
         "model_version": info.get("version", "1.0.0"),
         "probability": probability,
         "decision_threshold": threshold,
