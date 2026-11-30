@@ -64,9 +64,10 @@ Robustness on the same 300 AI and 300 human MAGE test texts, each model at its o
 | Half of the sentences replaced | 37.3% detected | 60.7% detected |
 | First 75 words | 53.7% of AI detected, 23.3% of human flagged | 96.7% of AI detected, 22.0% of human flagged |
 | First 50 words | 37.3% of AI detected, 22.7% of human flagged | 92.7% of AI detected, 54.3% of human flagged |
+| First 90 words | not run in the same setup | 96.0% of AI detected, 13.3% of human flagged |
 | Full human texts | 30.7% flagged | 1.3% flagged |
 
-The ensemble holds up much better against paraphrasing and mixed-in human writing, but on 50-word excerpts it flags more than half of the human texts as AI. That is why results under 100 words carry a warning.
+The ensemble holds up much better against paraphrasing and mixed-in human writing, but on 50-word excerpts it flags more than half of the human texts as AI. Human false positives fall from 54.3% at 50 words to 22.0% at 75 and 13.3% at 90, against 1.3% for full texts, so the detector gives no verdict under 100 words. A rerun of the statistics-only model on a GPU did not reproduce its earlier CPU numbers (71.3% vs 76.3% of AI texts detected at the same threshold), so its column stays as first measured and has no 90-word row.
 
 DeBERTa-v3-small's first run crashed: it is published in fp16, transformers 5 kept that precision, and mixed-precision training refused to unscale its gradients. The loader now forces float32, which fixed the second run. On the development laptop, one statistics-only `analyze` call took 0.8 seconds for a 79-word text and 10.7 seconds for a 638-word text, while the laptop was short of memory.
 

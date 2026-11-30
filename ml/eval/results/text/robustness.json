@@ -29,5 +29,13 @@
   "short_75_human": {
     "samples": 300,
     "human_flagged": 0.22
+  },
+  "short_90_ai": {
+    "samples": 300,
+    "ai_detected": 0.96
+  },
+  "short_90_human": {
+    "samples": 300,
+    "human_flagged": 0.13333333333333333
   }
 }
