@@ -9,6 +9,7 @@ confidence band reuse those per-token numbers, so they cost no extra passes:
   their bands come out wide, which is the honest answer.
 """
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -51,11 +52,19 @@ def label_for(probability: float, sentences: list[Sentence]) -> str:
 
 
 class TextDetector:
-    def __init__(self, pair: ModelPair, meta, version: str, seed: int = 1337):
+    """`meta` (statistics only) scores sentences and the band. An optional `ensemble` meta plus a
+    `transformer` (text -> mean logit) scores the whole text, since the transformer can't score token subsets."""
+
+    def __init__(self, pair: ModelPair, meta, version: str, seed: int = 1337,
+                 ensemble=None, transformer: Callable[[str], float] | None = None):
         if TRANSFORMER in meta.feature_names:
             raise ValueError("this meta-classifier needs a transformer logit; use one trained on statistics only")
+        if (ensemble is None) != (transformer is None):
+            raise ValueError("pass the ensemble meta and its transformer together")
         self.pair = pair
         self.meta = meta
+        self.ensemble = ensemble
+        self.transformer = transformer
         self.version = version
         self.seed = seed
 
@@ -68,6 +77,9 @@ class TextDetector:
         spans = split_sentences(text)
         ids = stats.sentence_ids(spans)
         overall = self.probability(stats, ids)
+        if self.ensemble is not None:
+            features = summarize(stats, ids) | {TRANSFORMER: self.transformer(text)}
+            overall = float(self.ensemble.predict_proba(np.array([[features[name] for name in self.ensemble.feature_names]]))[0, 1])
 
         sentences = []
         for index, (start, end) in enumerate(spans):

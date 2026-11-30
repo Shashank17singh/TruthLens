@@ -22,6 +22,7 @@ class ModelRegistry:
         self._audio_session: onnxruntime.InferenceSession | None = None
         self._text_meta: Any = None
         self._text_pair: Any = None
+        self._text_ensemble: tuple[Any, Any] | None = None
         self.load_config()
 
     def load_config(self) -> None:
@@ -94,6 +95,21 @@ class ModelRegistry:
             logger.info("Loaded Text GPT-2 / DistilGPT-2 model pair")
 
         return self._text_meta, self._text_pair, info
+
+    def get_text_ensemble(self) -> tuple[Any, Any]:
+        """(ensemble meta, text -> transformer logit), or (None, None) when models.yaml names no transformer."""
+        info = self.get_model_info("text")
+        if not info.get("transformer_checkpoint"):
+            return None, None
+        if self._text_ensemble is None:
+            from ml.text.model import load_checkpoint, score_text
+
+            ensemble = joblib.load(settings.repo_root / info["ensemble_meta_file"])
+            model, tokenizer, config = load_checkpoint(settings.repo_root / info["transformer_checkpoint"], device="cpu")
+            transformer = lambda text: score_text(model, tokenizer, text, config["max_length"], config["stride"])  # noqa: E731
+            self._text_ensemble = (ensemble, transformer)
+            logger.info("Loaded Text transformer %s", info["transformer_checkpoint"])
+        return self._text_ensemble
 
     def get_catalog(self) -> list[dict[str, Any]]:
         catalog = []

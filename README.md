@@ -108,7 +108,7 @@ Only results from real training runs are listed. All models were trained on a Ka
 
 | Model | Test set | Samples | AUC (95% interval) | At the threshold |
 | :--- | :--- | :--- | :--- | :--- |
-| **Text: statistics + RoBERTa** | MAGE test | 3,999 | 0.997 (0.997 to 0.998) | 97.6% accuracy |
+| **Text: statistics + RoBERTa** (served) | MAGE test | 3,999 | 0.997 (0.997 to 0.998) | 97.6% accuracy |
 | | MAGE, unseen LLaMA generators | 1,999 AI | n/a, AI texts only | 90.1% detected |
 | | HC3, excluding rows that overlap MAGE | 2,000 | 0.997 (0.995 to 0.998) | 94.2% accuracy |
 | | ChatGPT Detector Bias | 831 | 0.794 (0.761 to 0.825) | 61.8% of TOEFL essays by non-native writers flagged as AI |

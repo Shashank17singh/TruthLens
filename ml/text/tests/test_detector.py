@@ -207,6 +207,21 @@ def test_analyze_returns_the_full_result(pair):
     assert result["warnings"] and "academic misconduct" in result["disclaimer"]
 
 
+def test_overall_score_follows_the_transformer_when_an_ensemble_is_given(pair):
+    class TransformerOnly:  # stands in for the fitted ensemble meta: reads only the transformer column
+        feature_names = [*FEATURES, ensemble.TRANSFORMER]
+
+        def predict_proba(self, rows):
+            p = 1 / (1 + np.exp(-rows[:, -1]))
+            return np.column_stack([1 - p, p])
+
+    ensembled = TransformerOnly()
+    text = "The river city was a story. A game of music in the market. It was science. This is the end of it."
+    score = lambda logit: detector.TextDetector(
+        pair, fitted_meta(pair), "1.0.0", ensemble=ensembled, transformer=lambda _: logit).analyze(text)["probability"]
+    assert score(4.0) > 0.9 and score(-4.0) < 0.1
+
+
 def test_label_rules():
     sentence = lambda p: detector.Sentence(0, 1, "one two three four", p)
     assert detector.label_for(0.9, [sentence(0.9)]) == "likely AI"

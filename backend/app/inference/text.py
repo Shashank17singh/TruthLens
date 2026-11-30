@@ -16,7 +16,8 @@ def run_text_inference(text: str) -> tuple[dict[str, Any], dict[str, bytes]]:
     meta, pair, info = registry.get_text_components()
 
     version = str(info.get("version", "1.0.0"))
-    detector = TextDetector(pair=pair, meta=meta, version=version)
+    ensemble, transformer = registry.get_text_ensemble()
+    detector = TextDetector(pair=pair, meta=meta, version=version, ensemble=ensemble, transformer=transformer)
     analysis = detector.analyze(text)
 
     probability = float(analysis["probability"])

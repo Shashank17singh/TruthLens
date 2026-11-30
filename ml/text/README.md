@@ -97,6 +97,17 @@ detector = TextDetector(ModelPair.pretrained(), joblib.load("checkpoints/text/me
 result = detector.analyze(text)
 ```
 
+The backend serves the ensemble with RoBERTa. The overall score comes from the ensemble, while sentences and the confidence band still use the statistics-only model, because RoBERTa can't score a subset of a text's tokens:
+
+```python
+from ml.text.model import load_checkpoint, score_text
+
+model, tokenizer, config = load_checkpoint("checkpoints/text/text-roberta-1.0.0/text-roberta-1.0.0-best.pt")
+detector = TextDetector(ModelPair.pretrained(), joblib.load("checkpoints/text/meta.joblib"), "1.0.0",
+                        ensemble=joblib.load("checkpoints/text/meta-ensemble.joblib"),
+                        transformer=lambda text: score_text(model, tokenizer, text, config["max_length"], config["stride"]))
+```
+
 The result holds `probability`, `label` (likely human, mixed or likely AI), a 90% `confidence_band`, per-sentence scores with character offsets, warnings for texts under 100 words, and a `disclaimer`. Scores are probabilistic and must never be used alone to decide academic misconduct.
 
 `ml.text.explain.integrated_gradients` attributes a fine-tuned transformer's logit to tokens.
