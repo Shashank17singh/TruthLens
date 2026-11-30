@@ -1,0 +1,33 @@
+{
+  "threshold": 0.7315988673858017,
+  "baseline_ai_detected": 0.9733333333333334,
+  "baseline_human_flagged": 0.013333333333333334,
+  "paraphrased": {
+    "samples": 300,
+    "ai_detected": 0.89
+  },
+  "human_edited_25": {
+    "samples": 300,
+    "ai_detected": 0.8133333333333334
+  },
+  "human_edited_50": {
+    "samples": 300,
+    "ai_detected": 0.6066666666666667
+  },
+  "short_50_ai": {
+    "samples": 300,
+    "ai_detected": 0.9266666666666666
+  },
+  "short_50_human": {
+    "samples": 300,
+    "human_flagged": 0.5433333333333333
+  },
+  "short_75_ai": {
+    "samples": 300,
+    "ai_detected": 0.9666666666666667
+  },
+  "short_75_human": {
+    "samples": 300,
+    "human_flagged": 0.22
+  }
+}

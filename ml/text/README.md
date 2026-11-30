@@ -54,19 +54,21 @@ The transformer cuts false positives for native writers. It still flags most TOE
 
 **Statistics only.** This is the same regression without the transformer, trained on 4,999 MAGE texts. It scores 0.785 AUC on validation (2,001 texts) and 0.782 (0.767 to 0.797) on the test set (3,999 texts), with accuracy 0.721 at its threshold of 0.617. The file is `ml/eval/results/text/statistics/metrics.json`.
 
-Robustness of the statistics-only model, on 300 AI and 300 human MAGE test texts (`statistics/robustness.json`):
+Robustness on the same 300 AI and 300 human MAGE test texts, each model at its own validation threshold (`statistics/robustness.json` and `robustness.json`, run on a Kaggle T4):
 
-| Condition | Result |
-|---|---|
-| Full AI texts | 71.3% detected |
-| Paraphrased by T5 | 47.7% detected |
-| A quarter of the sentences replaced by human writing | 47.0% detected |
-| Half of the sentences replaced | 37.3% detected |
-| First 75 words | 53.7% of AI detected, 23.3% of human flagged |
-| First 50 words | 37.3% of AI detected, 22.7% of human flagged |
-| Full human texts | 30.7% flagged |
+| Condition | Statistics only | Statistics + RoBERTa (served) |
+|---|---|---|
+| Full AI texts | 71.3% detected | 97.3% detected |
+| Paraphrased by T5 | 47.7% detected | 89.0% detected |
+| A quarter of the sentences replaced by human writing | 47.0% detected | 81.3% detected |
+| Half of the sentences replaced | 37.3% detected | 60.7% detected |
+| First 75 words | 53.7% of AI detected, 23.3% of human flagged | 96.7% of AI detected, 22.0% of human flagged |
+| First 50 words | 37.3% of AI detected, 22.7% of human flagged | 92.7% of AI detected, 54.3% of human flagged |
+| Full human texts | 30.7% flagged | 1.3% flagged |
 
-The robustness test has not been run on the ensemble with RoBERTa. DeBERTa-v3-small's first run crashed: it is published in fp16, transformers 5 kept that precision, and mixed-precision training refused to unscale its gradients. The loader now forces float32, which fixed the second run. On the development laptop, one statistics-only `analyze` call took 0.8 seconds for a 79-word text and 10.7 seconds for a 638-word text, while the laptop was short of memory.
+The ensemble holds up much better against paraphrasing and mixed-in human writing, but on 50-word excerpts it flags more than half of the human texts as AI. That is why results under 100 words carry a warning.
+
+DeBERTa-v3-small's first run crashed: it is published in fp16, transformers 5 kept that precision, and mixed-precision training refused to unscale its gradients. The loader now forces float32, which fixed the second run. On the development laptop, one statistics-only `analyze` call took 0.8 seconds for a 79-word text and 10.7 seconds for a 638-word text, while the laptop was short of memory.
 
 ## Robustness
 
