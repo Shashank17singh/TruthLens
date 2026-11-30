@@ -23,7 +23,7 @@ import pandas as pd
 
 from ml.common.training import resolve_device
 from ml.text.data import read_texts
-from ml.text.ensemble import probabilities
+from ml.text.ensemble import TRANSFORMER, probabilities
 from ml.text.features import FEATURES, ModelPair, split_sentences, text_features
 
 PARAPHRASER = "humarin/chatgpt_paraphraser_on_T5_base"
@@ -84,6 +84,13 @@ def conditions(ai: pd.DataFrame, human: pd.DataFrame, paraphrase: Callable[[str]
     return result
 
 
+def scorer(pair: ModelPair, transformer: Callable[[str], float] | None = None) -> Callable[[str], dict]:
+    """Text -> features: statistics, plus the transformer logit when scoring the ensemble."""
+    if transformer is None:
+        return lambda text: text_features(pair, text)
+    return lambda text: text_features(pair, text) | {TRANSFORMER: transformer(text)}
+
+
 def run(meta, score_features: Callable[[str], dict], ai: pd.DataFrame, human: pd.DataFrame, threshold: float, paraphrase=None, seed: int = 1337) -> dict:
     """Share of each condition's texts given their true label at the threshold."""
     def flagged(texts: list[str]) -> np.ndarray:
@@ -108,11 +115,13 @@ def main() -> None:
     parser.add_argument("--no-paraphrase", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=1337)
+    parser.add_argument("--transformer", type=Path, help="transformer checkpoint, to test the ensemble that uses its logit")
     parser.add_argument("--device", default="auto", help="auto picks CUDA when it is available")
     args = parser.parse_args()
 
     meta = joblib.load(args.model)
-    assert list(meta.feature_names) == list(FEATURES), "robustness runs on the statistics-only ensemble"
+    expected = [*FEATURES, TRANSFORMER] if args.transformer else list(FEATURES)
+    assert list(meta.feature_names) == expected, "pass --transformer exactly when the meta uses a transformer logit"
     frame = pd.read_parquet(args.features)
     frame = frame.assign(text=read_texts(frame, args.data_root))
     ai = frame[frame["label"] == 1].sample(min(args.limit, (frame["label"] == 1).sum()), random_state=args.seed)
@@ -121,7 +130,13 @@ def main() -> None:
     pair = ModelPair.pretrained(device=device)
     threshold = json.loads(args.threshold_from.read_text(encoding="utf-8"))["threshold"]
     paraphrase = None if args.no_paraphrase else t5_paraphraser(device=device)
-    report = run(meta, lambda text: text_features(pair, text), ai, human, threshold, paraphrase, args.seed)
+    transformer = None
+    if args.transformer:
+        from ml.text.model import load_checkpoint, score_text
+
+        model, tokenizer, config = load_checkpoint(args.transformer, device)
+        transformer = lambda text: score_text(model, tokenizer, text, config["max_length"], config["stride"])  # noqa: E731
+    report = run(meta, scorer(pair, transformer), ai, human, threshold, paraphrase, args.seed)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))

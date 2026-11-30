@@ -287,3 +287,9 @@ def test_robustness_reports_every_condition(pair):
     human = pd.DataFrame({"text": [toy_text(rng, False) for _ in range(6)], "domain": "news"})
     report = robustness.run(fitted_meta(pair), lambda text: text_features(pair, text), ai, human, 0.5, paraphrase=str.upper)
     assert {"paraphrased", "human_edited_25", "human_edited_50", "short_50_ai", "short_75_human"} <= set(report)
+
+
+def test_robustness_scorer_adds_the_transformer_logit_for_the_ensemble(pair):
+    text = "The river city was a story. A game of music in the market."
+    assert set(robustness.scorer(pair)(text)) == set(FEATURES)
+    assert robustness.scorer(pair, lambda _: 3.5)(text)[ensemble.TRANSFORMER] == 3.5
