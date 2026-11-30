@@ -236,6 +236,25 @@ hc3:
     - No text is identical to a MAGE text, but 497 rows (0.82%), nearly all human Reddit ELI5, open with the same words as MAGE train or val texts. Exclude them from cross-dataset results.
     - A quarter of records fall below the 50-word minimum, so very short answers are not represented.
 
+ellipse:
+  title: ELLIPSE corpus (English Language Learner Insight, Proficiency and Skills Evaluation)
+  modality: text
+  adapter: ml.text.datasets:ellipse_records
+  role: Human essays by non-native writers, added to text meta-classifier training to reduce false positives on them
+  licence: CC BY 4.0
+  access: open
+  homepage: https://github.com/scrosseye/ELLIPSE-Corpus
+  files:
+    - url: https://raw.githubusercontent.com/scrosseye/ELLIPSE-Corpus/710963bbf1acf23a28e40643d9f937d06f047dd4/ELLIPSE_Final_github_train.csv
+      name: ELLIPSE_Final_github_train.csv
+      checksum: sha256:782344e99668a3ff508d7410c0eb6e36da70f3b28f81c96e367f1ca04924b06c
+  split:
+    strategy: grouped
+  known_biases:
+    - Every text is human, so it teaches the meta-classifier nothing about AI-written learner essays.
+    - Writers are US students in grades 8-12, which differs from the adult Chinese TOEFL writers in detector_bias.
+    - Essays are grouped by their 29 prompts, so each split sees different prompts.
+
 detector_bias:
   title: ChatGPT Detector Bias corpus
   modality: text

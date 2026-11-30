@@ -143,3 +143,13 @@ def test_detector_bias_maps_kind_to_label(tmp_path):
         (FAKE, "gpt4", "TOEFL_gpt4polished_91"),
         (REAL, REAL_GENERATOR, "HewlettStudentEssay_real_88"),
     ]
+
+
+def test_ellipse_essays_are_human_and_grouped_by_prompt(tmp_path):
+    rows = pd.DataFrame({"text_id_kaggle": ["a1", "b2", "c3"], "full_text": ["one", "two", "three"],
+                         "prompt": ["Phones and driving", "Phones and driving", "Summer projects"], "grade": [8, 9, 10]})
+    rows.to_csv(tmp_path / datasets.ELLIPSE_FILE, index=False)
+    result = list(datasets.ellipse_records(tmp_path, {}))
+    assert [r.label for r in result] == [REAL] * 3 and {r.generator_name for r in result} == {REAL_GENERATOR}
+    assert result[0].group_id == result[1].group_id != result[2].group_id
+    assert {r.domain for r in result} == {"ellipse_ell"}

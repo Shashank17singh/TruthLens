@@ -16,6 +16,7 @@ MAGE_SPLITS = {"train.csv": "train", "valid.csv": "val", "test.csv": "test"}
 _MAGE_MACHINE = re.compile(r"^(?P<domain>.+?)_machine_(?P<method>[a-z]+)_(?P<model>.+)$")
 PROMPT_WORDS = 12
 NATIVE_ESSAYS_FILE = "HewlettStudentEssay_real_88.json"
+ELLIPSE_FILE = "ELLIPSE_Final_github_train.csv"
 
 
 def prompt_group(text: str) -> str:
@@ -103,3 +104,18 @@ def detector_bias_records(raw: Path, entry: dict) -> Iterator[Record]:
             domain=domain,
             text=row["document"],
         )
+
+
+def ellipse_records(raw: Path, entry: dict) -> Iterator[Record]:
+    """Human essays by English language learners (grades 8-12), grouped by prompt so no prompt spans two splits."""
+    with (raw / ELLIPSE_FILE).open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            yield Record(
+                path=f"ellipse/{row['text_id_kaggle']}",
+                label=REAL,
+                source_dataset="ellipse",
+                generator_name=REAL_GENERATOR,
+                group_id=f"ellipse/{row['prompt']}",
+                domain="ellipse_ell",
+                text=row["full_text"],
+            )
