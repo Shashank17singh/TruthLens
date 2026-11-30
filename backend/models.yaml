@@ -34,5 +34,6 @@ models:
     meta_file: "checkpoints/text/meta.joblib"  # statistics only: per-sentence scores and the confidence band
     ensemble_meta_file: "checkpoints/text/meta-ensemble.joblib"  # statistics + RoBERTa logit: the overall score
     transformer_checkpoint: "checkpoints/text/text-roberta-1.0.0/text-roberta-1.0.0-best.pt"
+    transformer_hub_repo: "shashank17singh/truthlens-text-roberta"  # used when the checkpoint is not on disk
     decision_threshold: 0.50
     disclaimer: "This result is probabilistic. Detectors make mistakes, and they flag non-native English writers more often. Never use it alone to decide academic misconduct or any other penalty."

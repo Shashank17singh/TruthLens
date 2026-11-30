@@ -105,7 +105,13 @@ class ModelRegistry:
             from ml.text.model import load_checkpoint, score_text
 
             ensemble = joblib.load(settings.repo_root / info["ensemble_meta_file"])
-            model, tokenizer, config = load_checkpoint(settings.repo_root / info["transformer_checkpoint"], device="cpu")
+            checkpoint = settings.repo_root / info["transformer_checkpoint"]
+            if not checkpoint.exists() and info.get("transformer_hub_repo"):
+                # The Space's 1 GB storage can't hold the 499 MB checkpoint, so it lives in a model repo.
+                from huggingface_hub import hf_hub_download
+
+                checkpoint = Path(hf_hub_download(info["transformer_hub_repo"], checkpoint.name))
+            model, tokenizer, config = load_checkpoint(checkpoint, device="cpu")
             transformer = lambda text: score_text(model, tokenizer, text, config["max_length"], config["stride"])  # noqa: E731
             self._text_ensemble = (ensemble, transformer)
             logger.info("Loaded Text transformer %s", info["transformer_checkpoint"])
