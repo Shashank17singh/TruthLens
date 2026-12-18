@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { api, type AuthUser, getStoredToken } from '../api/client';
 
 interface AuthContextType {
@@ -54,27 +54,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAuthModalOpen(false);
   };
 
-  const loginAsDemo = async () => {
-    const demoEmail = 'analyst@truthlens.ai';
-    const demoPass = 'TruthLens2026!';
-    try {
-      await api.login(demoEmail, demoPass);
-    } catch {
-      // If demo account doesn't exist, register then login
-      try {
-        await api.register(demoEmail, demoPass, 'Forensic Analyst');
-        await api.login(demoEmail, demoPass);
-      } catch {
-        // Fallback random guest
-        const rand = Math.floor(Math.random() * 100000);
-        const guestEmail = `guest_${rand}@truthlens.ai`;
-        await api.register(guestEmail, 'TruthLens2026!', `Guest ${rand}`);
-        await api.login(guestEmail, 'TruthLens2026!');
-      }
+  const pendingDemo = useRef<Promise<void> | null>(null);
+  const loginAsDemo = useCallback(() => {
+    if (!pendingDemo.current) {
+      const id = crypto.randomUUID();
+      const email = `demo-${id}@truthlens.ai`;
+      const password = crypto.randomUUID();
+      pendingDemo.current = (async () => {
+        await api.register(email, password, 'Demo Analyst');
+        await api.login(email, password);
+        await fetchUser();
+        setIsAuthModalOpen(false);
+      })().finally(() => { pendingDemo.current = null; });
     }
-    await fetchUser();
-    setIsAuthModalOpen(false);
-  };
+    return pendingDemo.current;
+  }, [fetchUser]);
 
   const logout = () => {
     api.logout();
