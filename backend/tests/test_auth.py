@@ -1,6 +1,13 @@
 """Tests for authentication, registration, login, and tokens."""
 
+import secrets
+
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from backend.app.core.security import create_access_token, create_refresh_token, hash_password
+from backend.app.db.models import User
 
 
 def test_register_success(client: TestClient):
@@ -51,3 +58,19 @@ def test_get_me(client: TestClient, auth_headers):
     assert response.status_code == 200
     data = response.json()
     assert data["email"] == "researcher@truthlens.ai"
+
+
+@pytest.mark.parametrize("email", ["analyst@truthlens.ai", "guest_12345@truthlens.ai"])
+def test_retired_demo_accounts_cannot_authenticate(client: TestClient, db_session: Session, email: str):
+    password = secrets.token_urlsafe(24)
+    user = User(email=email, password_hash=hash_password(password), role="user")
+    db_session.add(user)
+    db_session.commit()
+
+    login = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    session = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {create_access_token(user.id)}"})
+
+    refresh = client.post("/api/v1/auth/refresh", json={"refresh_token": create_refresh_token(user.id)})
+
+    assert login.status_code == session.status_code == refresh.status_code == 401
+    assert db_session.get(User, user.id) is not None
