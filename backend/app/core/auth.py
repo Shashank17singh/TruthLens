@@ -1,5 +1,6 @@
 """Authentication dependencies and helpers for JWT and API keys."""
 
+import re
 from datetime import UTC, datetime
 from typing import Annotated, NamedTuple
 
@@ -18,6 +19,11 @@ class AuthenticatedClient(NamedTuple):
     user: User
     api_key: ApiKey | None
     rate_limit_headers: dict[str, str]
+
+
+def is_retired_demo_email(email: str) -> bool:
+    normalized = email.casefold()
+    return normalized == "analyst@truthlens.ai" or re.fullmatch(r"guest_[0-9]{1,5}@truthlens\.ai", normalized) is not None
 
 
 def get_client_ip(request: Request) -> str:
@@ -72,7 +78,7 @@ def require_token_user(db: Session, payload: dict, expected_type: str) -> User:
 
     user_id = payload.get("sub")
     user = db.query(User).filter(User.id == user_id).first()
-    if not user:
+    if not user or is_retired_demo_email(user.email):
         raise APIError(status_code=401, code="invalid_token", message="User account not found.")
 
     return user
@@ -107,7 +113,11 @@ def get_authenticated_client(
         key_hash = hash_api_key(api_key_val)
         api_key_row = db.query(ApiKey).filter(ApiKey.key_hash == key_hash).first()
 
-        if not api_key_row or api_key_row.revoked_at is not None:
+        if (
+            not api_key_row
+            or api_key_row.revoked_at is not None
+            or is_retired_demo_email(api_key_row.user.email)
+        ):
             raise APIError(status_code=401, code="invalid_api_key", message="API key is invalid or has been revoked.")
 
         if api_key_row.expires_at and api_key_row.expires_at < now:

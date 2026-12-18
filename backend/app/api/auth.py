@@ -7,7 +7,12 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.auth import get_current_user, rate_limit_unauthenticated, require_token_user
+from backend.app.core.auth import (
+    get_current_user,
+    is_retired_demo_email,
+    rate_limit_unauthenticated,
+    require_token_user,
+)
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError
 from backend.app.core.security import (
@@ -57,7 +62,7 @@ class RefreshTokenRequest(BaseModel):
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
     email_clean = req.email.lower()
     existing = db.query(User).filter(User.email == email_clean).first()
-    if existing:
+    if existing or is_retired_demo_email(email_clean):
         raise APIError(status_code=409, code="email_taken", message="An account with this email already exists.")
 
     user = User(
@@ -76,7 +81,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 def login(req: LoginRequest, response: Response, db: Session = Depends(get_db)):
     email_clean = req.email.lower()
     user = db.query(User).filter(User.email == email_clean).first()
-    if not user or not verify_password(req.password, user.password_hash):
+    if not user or is_retired_demo_email(user.email) or not verify_password(req.password, user.password_hash):
         raise APIError(status_code=401, code="invalid_credentials", message="Invalid email or password.")
 
     access_token = create_access_token(user.id)
