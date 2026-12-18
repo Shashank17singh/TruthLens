@@ -11,11 +11,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 
-from ml.common.json_artifacts import read_json, write_json
 from ml.common import metrics, plots
 from ml.common.evaluation import evaluation_parser, load_evaluation_inputs
+from ml.common.json_artifacts import read_json, write_json
 from ml.common.manifest import REAL_GENERATOR, unseen_evaluation_frame
 from ml.common.training import predict_logits
 from ml.image.augment import eval_transform

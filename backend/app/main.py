@@ -9,8 +9,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.app.api.routes import mount_api_routes
 from backend.app.api.health import router as health_router
+from backend.app.api.routes import mount_api_routes
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError, api_error_handler, error_response
 from backend.app.db.session import create_tables

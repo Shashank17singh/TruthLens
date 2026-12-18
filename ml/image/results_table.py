@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from ml.common.json_artifacts import read_json
+
 DISPLAY_NAMES = {
     "efficientnet_b0": "EfficientNet-B0",
     "convnext_tiny": "ConvNeXt-Tiny",

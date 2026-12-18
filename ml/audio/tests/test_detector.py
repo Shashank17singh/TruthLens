@@ -18,7 +18,6 @@ import soundfile
 import torch
 from scipy.stats import norm
 
-from ml.common.test_config import experiment_config as compose_experiment_config
 from ml.audio import augment, evaluate, explain, export, inference
 from ml.audio.features import (
     Cqt,
@@ -45,6 +44,7 @@ from ml.common.manifest import (
     write_manifest,
 )
 from ml.common.splits import SplitConfig, assign_splits
+from ml.common.test_config import experiment_config as compose_experiment_config
 
 CONFIG_DIR = str(Path(__file__).parents[1] / "configs")
 RATE = 16000

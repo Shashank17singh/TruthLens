@@ -17,7 +17,6 @@ import pytest
 import torch
 from PIL import Image
 
-from ml.common.test_config import experiment_config as compose_experiment_config
 from ml.common.manifest import (
     FAKE,
     REAL,
@@ -27,6 +26,7 @@ from ml.common.manifest import (
     write_manifest,
 )
 from ml.common.splits import SplitConfig, assign_splits
+from ml.common.test_config import experiment_config as compose_experiment_config
 from ml.common.training import smooth_targets, warmup_cosine
 from ml.image import augment, export, results_table
 from ml.image.evaluate import evaluate

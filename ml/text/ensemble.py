@@ -21,8 +21,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from ml.common.json_artifacts import write_json
 from ml.common import metrics
+from ml.common.json_artifacts import write_json
 from ml.common.manifest import read_manifest
 from ml.common.training import resolve_device
 from ml.text.data import read_texts

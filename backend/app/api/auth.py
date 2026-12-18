@@ -7,7 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.auth import get_current_user, require_token_user, rate_limit_unauthenticated
+from backend.app.core.auth import get_current_user, rate_limit_unauthenticated, require_token_user
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError
 from backend.app.core.security import (
