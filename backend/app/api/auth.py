@@ -7,7 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.auth import get_current_user, rate_limit_unauthenticated
+from backend.app.core.auth import get_current_user, require_token_user, rate_limit_unauthenticated
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError
 from backend.app.core.security import (
@@ -115,13 +115,7 @@ def refresh(
     except Exception as exc:
         raise APIError(status_code=401, code="invalid_token", message="Invalid or expired refresh token.") from exc
 
-    if payload.get("type") != "refresh":
-        raise APIError(status_code=401, code="invalid_token", message="Invalid token type.")
-
-    user_id = payload.get("sub")
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise APIError(status_code=401, code="invalid_token", message="User account not found.")
+    user = require_token_user(db, payload, "refresh")
 
     new_access_token = create_access_token(user.id)
     new_refresh_token = create_refresh_token(user.id)

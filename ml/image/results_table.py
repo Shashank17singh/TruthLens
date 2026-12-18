@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ml.common.json_artifacts import read_json
 DISPLAY_NAMES = {
     "efficientnet_b0": "EfficientNet-B0",
     "convnext_tiny": "ConvNeXt-Tiny",
@@ -18,8 +19,10 @@ DISPLAY_NAMES = {
 
 def collect(results_dir: Path, onnx_dir: Path) -> pd.DataFrame:
     rows = []
-    for path in sorted(results_dir.glob("*/metrics.json")):
-        report = json.loads(path.read_text(encoding="utf-8"))
+    paths = set(results_dir.glob("*/metrics.json"))
+    paths.update(archive.with_suffix("") for archive in results_dir.glob("*/metrics.json.gz"))
+    for path in sorted(paths):
+        report = read_json(path)
         if report.get("calibration_from"):
             continue  # cross-dataset report: its test set is another dataset
         test, unseen = report["test"], report["unseen"]

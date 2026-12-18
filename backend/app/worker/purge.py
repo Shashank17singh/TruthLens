@@ -3,7 +3,8 @@
 import logging
 from datetime import UTC, datetime
 
-from backend.app.db.models import Analysis, AnalysisResult, Report
+from backend.app.db.analysis_queries import find_analysis_report, list_analysis_results
+from backend.app.db.models import Analysis
 from backend.app.db.session import SessionLocal
 from backend.app.storage.minio_client import storage
 from backend.app.worker.celery_app import celery_app
@@ -41,7 +42,7 @@ def purge_expired_media_task() -> int:
                 analysis.object_key = None
 
             # 2. Delete artefacts and sanitize text details
-            results = db.query(AnalysisResult).filter(AnalysisResult.analysis_id == analysis.id).all()
+            results = list_analysis_results(db, analysis.id)
             for res in results:
                 if res.artefacts and isinstance(res.artefacts, dict):
                     for _, art_key in res.artefacts.items():
@@ -66,7 +67,7 @@ def purge_expired_media_task() -> int:
                     res.details = details_copy
 
             # 3. Handle report expiration
-            report = db.query(Report).filter(Report.analysis_id == analysis.id).first()
+            report = find_analysis_report(db, analysis.id)
             if report:
                 if report.object_key:
                     try:

@@ -63,7 +63,11 @@ def get_current_user(
             message=f"Invalid or expired access token: {exc}",
         ) from exc
 
-    if payload.get("type") != "access":
+    return require_token_user(db, payload, "access")
+
+
+def require_token_user(db: Session, payload: dict, expected_type: str) -> User:
+    if payload.get("type") != expected_type:
         raise APIError(status_code=401, code="invalid_token", message="Invalid token type.")
 
     user_id = payload.get("sub")

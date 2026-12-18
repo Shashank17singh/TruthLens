@@ -43,6 +43,30 @@ class UrlAnalysisRequest(BaseModel):
     modality_hint: str | None = None
 
 
+def _create_upload_analysis(
+    db: Session, client: AuthenticatedClient, modality: str,
+    filename: str, mime_type: str, payload: bytes,
+) -> Analysis:
+    analysis = Analysis(
+        user_id=client.user.id,
+        api_key_id=client.api_key.id if client.api_key else None,
+        modality=modality,
+        source_type="upload",
+        status="queued",
+        progress=0,
+        file_name=filename,
+        mime_type=mime_type,
+        size_bytes=len(payload),
+        sha256=hashlib.sha256(payload).hexdigest(),
+        retain_media=False,
+        media_expires_at=datetime.now(UTC) + timedelta(hours=24),
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis
+
+
 @router.post("/image", status_code=status.HTTP_202_ACCEPTED, response_model=SubmissionResponse)
 async def analyze_image(
     file: UploadFile = File(...),
@@ -75,28 +99,9 @@ async def analyze_image(
     if not scan_bytes(clean_content):
         raise APIError(status_code=422, code="threat_detected", message="Security scanner rejected uploaded file.")
 
-    sha256_hash = hashlib.sha256(content).hexdigest()
-    now = datetime.now(UTC)
-    media_expires = now + timedelta(hours=24)
-
-    # Create Analysis record
-    analysis = Analysis(
-        user_id=client.user.id,
-        api_key_id=client.api_key.id if client.api_key else None,
-        modality="image",
-        source_type="upload",
-        status="queued",
-        progress=0,
-        file_name=file.filename or "uploaded_image",
-        mime_type=mime_type,
-        size_bytes=len(content),
-        sha256=sha256_hash,
-        retain_media=False,
-        media_expires_at=media_expires,
+    analysis = _create_upload_analysis(
+        db, client, "image", file.filename or "uploaded_image", mime_type, content,
     )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
 
     # Store in storage
     ext = mime_type.split("/")[-1]
@@ -158,27 +163,9 @@ async def analyze_audio(
     if not scan_bytes(content):
         raise APIError(status_code=422, code="threat_detected", message="Security scanner rejected uploaded file.")
 
-    sha256_hash = hashlib.sha256(content).hexdigest()
-    now = datetime.now(UTC)
-    media_expires = now + timedelta(hours=24)
-
-    analysis = Analysis(
-        user_id=client.user.id,
-        api_key_id=client.api_key.id if client.api_key else None,
-        modality="audio",
-        source_type="upload",
-        status="queued",
-        progress=0,
-        file_name=file.filename or "uploaded_audio",
-        mime_type=mime_type,
-        size_bytes=len(content),
-        sha256=sha256_hash,
-        retain_media=False,
-        media_expires_at=media_expires,
+    analysis = _create_upload_analysis(
+        db, client, "audio", file.filename or "uploaded_audio", mime_type, content,
     )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
 
     ext = mime_type.split("/")[-1]
     object_key = f"uploads/{analysis.id}/audio.{ext}"
@@ -215,27 +202,9 @@ def analyze_text(
         )
 
     text_bytes = text_content.encode("utf-8")
-    sha256_hash = hashlib.sha256(text_bytes).hexdigest()
-    now = datetime.now(UTC)
-    media_expires = now + timedelta(hours=24)
-
-    analysis = Analysis(
-        user_id=client.user.id,
-        api_key_id=client.api_key.id if client.api_key else None,
-        modality="text",
-        source_type="upload",
-        status="queued",
-        progress=0,
-        file_name="text_snippet.txt",
-        mime_type="text/plain",
-        size_bytes=len(text_bytes),
-        sha256=sha256_hash,
-        retain_media=False,
-        media_expires_at=media_expires,
+    analysis = _create_upload_analysis(
+        db, client, "text", "text_snippet.txt", "text/plain", text_bytes,
     )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
 
     object_key = f"uploads/{analysis.id}/text.txt"
     storage.put_object(object_key, text_bytes, content_type="text/plain; charset=utf-8")

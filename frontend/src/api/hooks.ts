@@ -2,15 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type { FeedbackSubmission } from './types';
 
-export function useCurrentUser() {
-  return useQuery({
-    queryKey: ['currentUser'],
-    queryFn: () => api.getCurrentUser(),
-    retry: false,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 export function useSubmitImage() {
   return useMutation({
     mutationFn: ({ file, retainMedia }: { file: File; retainMedia?: boolean }) =>

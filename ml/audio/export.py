@@ -7,8 +7,6 @@ inside the model. ONNX is tried first; a model that fails to export or to
 match falls back to TorchScript, as the prompt allows for wav2vec2.
 """
 
-import argparse
-import json
 import statistics
 import time
 from pathlib import Path
@@ -20,10 +18,11 @@ from ml.audio.data import ManifestAudio
 from ml.audio.inference import score_long
 from ml.audio.model import load_checkpoint
 from ml.common.checksums import hash_file
+from ml.common.export import (
+    TOLERANCE, TRACE_BATCH, VERIFY_BATCH_SIZES, ExportMismatch, run_export_cli, session, verify_outputs, write_export_report,
+)
 from ml.common.manifest import read_manifest
-from ml.image.export import TOLERANCE, TRACE_BATCH, ExportMismatch, session
 
-VERIFY_BATCH_SIZES = (1, 4, 2)
 VERIFY_CLIPS = sum(VERIFY_BATCH_SIZES)
 BENCHMARK_SECONDS = 30
 WARMUP_RUNS = 2
@@ -95,21 +94,17 @@ def export_torchscript(model: torch.nn.Module, path: Path, samples: int) -> None
 
 
 def verify(model: torch.nn.Module, runner: Runner, clips: np.ndarray) -> dict:
-    largest, highest = 0.0, 0.0
-    start = 0
-    for size in VERIFY_BATCH_SIZES:
-        batch = clips[start : start + size]
-        start += size
-        with torch.inference_mode():
-            expected = model(torch.from_numpy(batch)).numpy()
-        actual = runner(batch)
-        if actual.shape != expected.shape:
-            raise ExportMismatch(f"output shape {actual.shape} differs from {expected.shape}")
-        largest = max(largest, float(np.abs(actual - expected).max()))
-        highest = max(highest, float(np.abs(expected).max()))
-    if largest > TOLERANCE:
-        raise ExportMismatch(f"largest difference {largest:.2e} is above {TOLERANCE:.0e}")
-    return {"max_output_difference": largest, "max_abs_logit": highest}
+    def predictions():
+        start = 0
+        for size in VERIFY_BATCH_SIZES:
+            batch = clips[start : start + size]
+            start += size
+            with torch.inference_mode():
+                expected = model(torch.from_numpy(batch)).numpy()
+            actual = runner(batch)
+            yield expected, actual
+
+    return verify_outputs(predictions())
 
 
 def benchmark(runner: Runner, sample_rate: int, clip_seconds: float, threads: int) -> dict:
@@ -155,8 +150,7 @@ def export_model(model: torch.nn.Module, name: str, config: dict, clips: np.ndar
         "tolerance": TOLERANCE,
         "latency_30s": [benchmark(Runner(path, format_, threads), config["sample_rate"], config["clip_seconds"], threads) for threads in thread_counts],
     }
-    (output_dir / f"{name}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    return report
+    return write_export_report(output_dir / f"{name}.json", report)
 
 
 def export_checkpoint(checkpoint_path: Path, output_dir: Path, thread_counts: tuple[int, ...] = (1, 4)) -> dict:
@@ -166,11 +160,7 @@ def export_checkpoint(checkpoint_path: Path, output_dir: Path, thread_counts: tu
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/onnx"))
-    args = parser.parse_args()
-    print(json.dumps(export_checkpoint(args.checkpoint, args.output_dir), indent=2))
+    run_export_cli(__doc__, export_checkpoint)
 
 
 if __name__ == "__main__":

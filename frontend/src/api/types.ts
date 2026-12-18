@@ -1,5 +1,4 @@
-export type Modality = 'image' | 'audio' | 'text' | 'url';
-export type AnalysisStatus = 'queued' | 'processing' | 'completed' | 'failed';
+type AnalysisStatus = 'queued' | 'processing' | 'completed' | 'failed';
 export type Verdict = 'likely_real' | 'uncertain' | 'likely_fake';
 
 export interface ConfidenceBand {
@@ -8,7 +7,7 @@ export interface ConfidenceBand {
   level?: number;
 }
 
-export interface ImageRegion {
+interface ImageRegion {
   box: [number, number, number, number]; // [left, top, right, bottom]
   score: number;
   part: string;
@@ -54,7 +53,7 @@ export interface TextDetails {
   artefacts?: Record<string, string>;
 }
 
-export interface AnalysisResult {
+interface AnalysisResult {
   probability: number;
   confidence_band: ConfidenceBand;
   verdict: Verdict;
@@ -68,7 +67,7 @@ export interface AnalysisResult {
   latency_ms?: number;
 }
 
-export interface AnalysisError {
+interface AnalysisError {
   code: string;
   message: string;
   details?: Record<string, unknown>;

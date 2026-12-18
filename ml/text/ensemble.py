@@ -21,6 +21,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from ml.common.json_artifacts import write_json
 from ml.common import metrics
 from ml.common.manifest import read_manifest
 from ml.common.training import resolve_device
@@ -117,7 +118,7 @@ def evaluate(model, validation: pd.DataFrame, parts: dict[str, pd.DataFrame], ou
         report[name] = report_part(frame, threshold, seed)
         report[name]["human_false_positive_rate_by_domain"] = false_positive_rates(frame, threshold)
     output.mkdir(parents=True, exist_ok=True)
-    (output / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_json(output / "metrics.json", report)
     return report
 
 

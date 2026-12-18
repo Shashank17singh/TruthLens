@@ -10,14 +10,10 @@ Re-running the same command resumes from the last epoch.
 
 from pathlib import Path
 
-import hydra
-from omegaconf import DictConfig, OmegaConf
-
 from ml.audio.data import eval_loader, train_loader
 from ml.audio.model import build_model, checkpoint_metadata, unfreeze_schedule
-from ml.common.manifest import read_manifest
-from ml.common.seed import set_seed
-from ml.common.training import fit
+from ml.common.training import fit, prepare_training_data
+from ml.common.training_cli import training_cli
 
 
 def run_name(config: dict) -> str:
@@ -27,15 +23,12 @@ def run_name(config: dict) -> str:
 
 def train(config: dict) -> Path:
     """Train until early stopping and return the path of the best checkpoint."""
-    set_seed(config["seed"])
-    frame = read_manifest(Path(config["manifest"]))
-    root = Path(config["data_root"])
+    root, training, validation = prepare_training_data(config)
     model = build_model(config)
     batch_size = config["model"]["batch_size"]
-    validation = frame[frame["split"] == "val"].reset_index(drop=True)
     return fit(
         model,
-        train_loader(frame[frame["split"] == "train"], root, config, batch_size),
+        train_loader(training, root, config, batch_size),
         eval_loader(validation, root, config, batch_size * 2),
         validation["label"].to_numpy(),
         config,
@@ -45,9 +38,7 @@ def train(config: dict) -> Path:
     )
 
 
-@hydra.main(version_base=None, config_path="configs", config_name="train")
-def main(config: DictConfig) -> None:
-    print(train(OmegaConf.to_container(config, resolve=True)))
+main = training_cli(train, __file__)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ interface ImageWithFallbackProps extends React.ImgHTMLAttributes<HTMLImageElemen
   containerClassName?: string;
 }
 
-export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
+const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   src,
   alt,
   className = '',

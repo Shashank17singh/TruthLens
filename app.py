@@ -24,15 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 # Import backend routers and pipelines
-from backend.app.api.admin import router as admin_router
-from backend.app.api.analyses import router as analyses_router
-from backend.app.api.analyze import router as analyze_router
-from backend.app.api.api_keys import router as api_keys_router
-from backend.app.api.auth import router as auth_router
-from backend.app.api.health import router as health_router
-from backend.app.api.models import router as models_router
-from backend.app.api.reports import router as reports_router
-from backend.app.api.websocket import router as websocket_router
+from backend.app.api.routes import mount_api_routes
 from backend.app.core.config import settings
 from backend.app.db.session import create_tables
 from backend.app.inference.image import run_image_inference
@@ -139,16 +131,7 @@ demo.app.add_middleware(
     allow_headers=["*"],
 )
 
-prefix = "/api/v1"
-demo.app.include_router(health_router, prefix=prefix)
-demo.app.include_router(auth_router, prefix=prefix)
-demo.app.include_router(analyze_router, prefix=prefix)
-demo.app.include_router(analyses_router, prefix=prefix)
-demo.app.include_router(reports_router, prefix=prefix)
-demo.app.include_router(api_keys_router, prefix=prefix)
-demo.app.include_router(models_router, prefix=prefix)
-demo.app.include_router(admin_router, prefix=prefix)
-demo.app.include_router(websocket_router, prefix=prefix)
+mount_api_routes(demo.app, "/api/v1", health_first=True)
 
 # Mount React static assets onto demo.app
 dist_dir = BASE_DIR / "dist"
