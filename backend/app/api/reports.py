@@ -15,7 +15,8 @@ from backend.app.core.auth import (
 )
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError
-from backend.app.db.models import Analysis, AnalysisResult, Report
+from backend.app.db.analysis_queries import find_analysis_report, latest_analysis_result
+from backend.app.db.models import Analysis, Report
 from backend.app.db.session import get_db
 from backend.app.reports.generator import render_report_task, verify_report_hmac
 from backend.app.storage.minio_client import storage
@@ -39,7 +40,7 @@ def _request_report_for_analysis(analysis_id: str, client: AuthenticatedClient, 
     if analysis.media_deleted_at is not None:
         raise APIError(status_code=410, code="media_expired", message="Media was purged after 24 hours.")
 
-    report = db.query(Report).filter(Report.analysis_id == analysis_id).first()
+    report = find_analysis_report(db, analysis_id)
     if not report:
         report = Report(
             analysis_id=analysis_id,
@@ -88,6 +89,17 @@ def request_report_by_analysis_id(
     return _request_report_for_analysis(id, client, db)
 
 
+def _require_owned_report(id: str, client: AuthenticatedClient, db: Session) -> Report:
+    report = db.query(Report).filter(Report.id == id).first()
+    if not report:
+        raise APIError(status_code=404, code="not_found", message="Report not found.")
+
+    analysis = db.query(Analysis).filter(Analysis.id == report.analysis_id, Analysis.user_id == client.user.id).first()
+    if not analysis:
+        raise APIError(status_code=404, code="not_found", message="Report not found.")
+    return report
+
+
 @router.get("/reports/{id}.pdf")
 def get_report_pdf(
     id: str,
@@ -96,13 +108,7 @@ def get_report_pdf(
 ):
     """Download the raw signed PDF report."""
     clean_id = id.removesuffix(".pdf")
-    report = db.query(Report).filter(Report.id == clean_id).first()
-    if not report:
-        raise APIError(status_code=404, code="not_found", message="Report not found.")
-
-    analysis = db.query(Analysis).filter(Analysis.id == report.analysis_id, Analysis.user_id == client.user.id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Report not found.")
+    report = _require_owned_report(clean_id, client, db)
 
     if report.status in ("queued", "rendering"):
         headers = {"Retry-After": "5"}
@@ -135,13 +141,7 @@ def get_report_status(
     if id.endswith(".pdf"):
         return get_report_pdf(id=id, client=client, db=db)
 
-    report = db.query(Report).filter(Report.id == id).first()
-    if not report:
-        raise APIError(status_code=404, code="not_found", message="Report not found.")
-
-    analysis = db.query(Analysis).filter(Analysis.id == report.analysis_id, Analysis.user_id == client.user.id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Report not found.")
+    report = _require_owned_report(id, client, db)
 
     return {
         "report_id": report.id,
@@ -164,12 +164,7 @@ def get_public_report(token: str, db: Session = Depends(get_db)):
     if not analysis:
         raise APIError(status_code=404, code="not_found", message="Associated analysis not found.")
 
-    result = (
-        db.query(AnalysisResult)
-        .filter(AnalysisResult.analysis_id == analysis.id)
-        .order_by(AnalysisResult.created_at.desc())
-        .first()
-    )
+    result = latest_analysis_result(db, analysis.id)
     if not result:
         raise APIError(status_code=404, code="not_found", message="Analysis result not found.")
 

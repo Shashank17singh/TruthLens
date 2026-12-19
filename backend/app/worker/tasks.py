@@ -4,6 +4,9 @@ import hashlib
 import json
 import logging
 from datetime import UTC, datetime
+from typing import Literal
+
+from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.db.models import Analysis, AnalysisResult
@@ -37,237 +40,144 @@ def publish_event(analysis_id: str, payload: dict) -> None:
         logger.debug("Redis pub/sub publish skipped: %s", exc)
 
 
-@celery_app.task(name="backend.app.worker.tasks.analyze_image_task")
-def analyze_image_task(analysis_id: str) -> None:
+def _set_progress(
+    db: Session, analysis: Analysis, analysis_id: str, stage: str, progress: int
+) -> None:
+    analysis.progress = progress
+    db.commit()
+    publish_event(analysis_id, {
+        "type": "progress", "analysis_id": analysis_id, "stage": stage, "progress": progress
+    })
+
+
+def _start_analysis(
+    db: Session, analysis: Analysis, analysis_id: str, stage: str, progress: int
+) -> None:
+    analysis.status = "processing"
+    analysis.started_at = datetime.now(UTC)
+    _set_progress(db, analysis, analysis_id, stage, progress)
+
+
+def _store_artefacts(analysis_id: str, result_data: dict, artefacts: dict[str, bytes]) -> dict[str, str]:
+    artefact_keys = {}
+    for filename, data in artefacts.items():
+        key = f"artefacts/{analysis_id}/{filename}"
+        storage.put_object(key, data, content_type="image/png")
+        artefact_keys[filename.split(".")[0]] = key
+
+    result_data["details"]["artefacts"] = artefact_keys
+    return artefact_keys
+
+
+def _save_result(
+    db: Session, analysis: Analysis, analysis_id: str, result_data: dict, artefact_keys: dict[str, str]
+) -> None:
+    result_row = AnalysisResult(
+        analysis_id=analysis_id,
+        model_name=result_data["model_name"],
+        model_version=result_data["model_version"],
+        probability=result_data["probability"],
+        decision_threshold=result_data["decision_threshold"],
+        verdict=result_data["verdict"],
+        confidence_low=result_data["confidence_band"]["low"],
+        confidence_high=result_data["confidence_band"]["high"],
+        explanation=result_data["explanation"],
+        details=result_data["details"],
+        artefacts=artefact_keys,
+        latency_ms=result_data["latency_ms"],
+    )
+    db.add(result_row)
+
+    analysis.status = "completed"
+    analysis.progress = 100
+    analysis.completed_at = datetime.now(UTC)
+    db.commit()
+
+    publish_event(analysis_id, {"type": "completed", "analysis_id": analysis_id})
+
+
+def _mark_failed(
+    db: Session, analysis: Analysis | None, analysis_id: str, code: str, exc: Exception
+) -> None:
+    message = str(exc)
+    if analysis is not None:
+        analysis.status = "failed"
+        analysis.error_code = code
+        analysis.error_message = message
+        db.commit()
+    publish_event(analysis_id, {
+        "type": "failed", "analysis_id": analysis_id, "error": {"code": code, "message": message}
+    })
+
+
+def _analyze_upload(analysis_id: str, modality: Literal["image", "audio", "text"]) -> None:
     db = SessionLocal()
+    analysis = None
     try:
         analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
-        if not analysis:
+        if analysis is None:
             return
+        _start_analysis(db, analysis, analysis_id, "validating", 20)
 
-        analysis.status = "processing"
-        analysis.progress = 20
-        analysis.started_at = datetime.now(UTC)
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "validating", "progress": 20})
-
-        # Load image bytes from storage
         if not analysis.object_key:
-            raise ValueError("Media file not found in storage.")
-        image_bytes = storage.get_object(analysis.object_key)
-
-        # Antivirus scan
-        if not scan_bytes(image_bytes):
+            label = {"image": "Media file", "audio": "Audio file", "text": "Text payload"}[modality]
+            raise ValueError(f"{label} not found in storage.")
+        payload = storage.get_object(analysis.object_key)
+        if modality == "text":
+            content = payload.decode("utf-8")
+        elif not scan_bytes(payload):
             raise ValueError("File failed security check: potential threat detected.")
 
         publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "inference", "progress": 50})
+        if modality == "text":
+            result, artefacts = run_text_inference(content)
+        elif modality == "image":
+            result, artefacts = run_image_inference(payload)
+        else:
+            result, artefacts = run_audio_inference(payload)
 
-        # Run inference and explanation
-        result_data, artefacts = run_image_inference(image_bytes)
-
-        analysis.progress = 80
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "saving", "progress": 80})
-
-        # Store artefacts in storage
-        artefact_keys = {}
-        for filename, data in artefacts.items():
-            key = f"artefacts/{analysis_id}/{filename}"
-            storage.put_object(key, data, content_type="image/png")
-            artefact_keys[filename.split(".")[0]] = key
-
-        result_data["details"]["artefacts"] = artefact_keys
-
-        # Save AnalysisResult
-        result_row = AnalysisResult(
-            analysis_id=analysis_id,
-            model_name=result_data["model_name"],
-            model_version=result_data["model_version"],
-            probability=result_data["probability"],
-            decision_threshold=result_data["decision_threshold"],
-            verdict=result_data["verdict"],
-            confidence_low=result_data["confidence_band"]["low"],
-            confidence_high=result_data["confidence_band"]["high"],
-            explanation=result_data["explanation"],
-            details=result_data["details"],
-            artefacts=artefact_keys,
-            latency_ms=result_data["latency_ms"],
-        )
-        db.add(result_row)
-
-        analysis.status = "completed"
-        analysis.progress = 100
-        analysis.completed_at = datetime.now(UTC)
-        db.commit()
-
-        publish_event(analysis_id, {"type": "completed", "analysis_id": analysis_id})
+        _set_progress(db, analysis, analysis_id, "saving", 80)
+        keys = {} if modality == "text" else _store_artefacts(analysis_id, result, artefacts)
+        _save_result(db, analysis, analysis_id, result, keys)
     except Exception as exc:
-        logger.exception("Error in analyze_image_task for %s: %s", analysis_id, exc)
-        if analysis:
-            analysis.status = "failed"
-            analysis.error_code = "processing_error"
-            analysis.error_message = str(exc)
-            db.commit()
-        publish_event(analysis_id, {"type": "failed", "analysis_id": analysis_id, "error": {"code": "processing_error", "message": str(exc)}})
+        logger.exception("Error in analyze_%s_task for %s: %s", modality, analysis_id, exc)
+        _mark_failed(db, analysis, analysis_id, "processing_error", exc)
     finally:
         db.close()
+
+
+@celery_app.task(name="backend.app.worker.tasks.analyze_image_task")
+def analyze_image_task(analysis_id: str) -> None:
+    _analyze_upload(analysis_id, "image")
 
 
 @celery_app.task(name="backend.app.worker.tasks.analyze_audio_task")
 def analyze_audio_task(analysis_id: str) -> None:
-    db = SessionLocal()
-    try:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
-        if not analysis:
-            return
-
-        analysis.status = "processing"
-        analysis.progress = 20
-        analysis.started_at = datetime.now(UTC)
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "validating", "progress": 20})
-
-        if not analysis.object_key:
-            raise ValueError("Audio file not found in storage.")
-        audio_bytes = storage.get_object(analysis.object_key)
-
-        if not scan_bytes(audio_bytes):
-            raise ValueError("File failed security check: potential threat detected.")
-
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "inference", "progress": 50})
-
-        result_data, artefacts = run_audio_inference(audio_bytes)
-
-        analysis.progress = 80
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "saving", "progress": 80})
-
-        # Store artefacts
-        artefact_keys = {}
-        for filename, data in artefacts.items():
-            key = f"artefacts/{analysis_id}/{filename}"
-            storage.put_object(key, data, content_type="image/png")
-            artefact_keys[filename.split(".")[0]] = key
-
-        result_data["details"]["artefacts"] = artefact_keys
-
-        result_row = AnalysisResult(
-            analysis_id=analysis_id,
-            model_name=result_data["model_name"],
-            model_version=result_data["model_version"],
-            probability=result_data["probability"],
-            decision_threshold=result_data["decision_threshold"],
-            verdict=result_data["verdict"],
-            confidence_low=result_data["confidence_band"]["low"],
-            confidence_high=result_data["confidence_band"]["high"],
-            explanation=result_data["explanation"],
-            details=result_data["details"],
-            artefacts=artefact_keys,
-            latency_ms=result_data["latency_ms"],
-        )
-        db.add(result_row)
-
-        analysis.status = "completed"
-        analysis.progress = 100
-        analysis.completed_at = datetime.now(UTC)
-        db.commit()
-
-        publish_event(analysis_id, {"type": "completed", "analysis_id": analysis_id})
-    except Exception as exc:
-        logger.exception("Error in analyze_audio_task for %s: %s", analysis_id, exc)
-        if analysis:
-            analysis.status = "failed"
-            analysis.error_code = "processing_error"
-            analysis.error_message = str(exc)
-            db.commit()
-        publish_event(analysis_id, {"type": "failed", "analysis_id": analysis_id, "error": {"code": "processing_error", "message": str(exc)}})
-    finally:
-        db.close()
+    _analyze_upload(analysis_id, "audio")
 
 
 @celery_app.task(name="backend.app.worker.tasks.analyze_text_task")
 def analyze_text_task(analysis_id: str) -> None:
-    db = SessionLocal()
-    try:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
-        if not analysis:
-            return
-
-        analysis.status = "processing"
-        analysis.progress = 20
-        analysis.started_at = datetime.now(UTC)
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "validating", "progress": 20})
-
-        if not analysis.object_key:
-            raise ValueError("Text payload not found in storage.")
-        text_bytes = storage.get_object(analysis.object_key)
-        text_content = text_bytes.decode("utf-8")
-
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "inference", "progress": 50})
-
-        result_data, _ = run_text_inference(text_content)
-
-        analysis.progress = 80
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "saving", "progress": 80})
-
-        result_row = AnalysisResult(
-            analysis_id=analysis_id,
-            model_name=result_data["model_name"],
-            model_version=result_data["model_version"],
-            probability=result_data["probability"],
-            decision_threshold=result_data["decision_threshold"],
-            verdict=result_data["verdict"],
-            confidence_low=result_data["confidence_band"]["low"],
-            confidence_high=result_data["confidence_band"]["high"],
-            explanation=result_data["explanation"],
-            details=result_data["details"],
-            artefacts={},
-            latency_ms=result_data["latency_ms"],
-        )
-        db.add(result_row)
-
-        analysis.status = "completed"
-        analysis.progress = 100
-        analysis.completed_at = datetime.now(UTC)
-        db.commit()
-
-        publish_event(analysis_id, {"type": "completed", "analysis_id": analysis_id})
-    except Exception as exc:
-        logger.exception("Error in analyze_text_task for %s: %s", analysis_id, exc)
-        if analysis:
-            analysis.status = "failed"
-            analysis.error_code = "processing_error"
-            analysis.error_message = str(exc)
-            db.commit()
-        publish_event(analysis_id, {"type": "failed", "analysis_id": analysis_id, "error": {"code": "processing_error", "message": str(exc)}})
-    finally:
-        db.close()
+    _analyze_upload(analysis_id, "text")
 
 
 @celery_app.task(name="backend.app.worker.tasks.analyze_url_task")
 def analyze_url_task(analysis_id: str) -> None:
     db = SessionLocal()
+    analysis = None
     try:
         analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
         if not analysis or not analysis.source_url:
             return
 
-        analysis.status = "processing"
-        analysis.progress = 10
-        analysis.started_at = datetime.now(UTC)
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "fetching", "progress": 10})
+        _start_analysis(db, analysis, analysis_id, "fetching", 10)
 
         # Download from URL with SSRF checks
         # Max bytes allows up to 25 MB (max of image/audio)
         max_bytes = max(settings.MAX_IMAGE_BYTES, settings.MAX_AUDIO_BYTES)
         data, final_url = download_media_from_url(analysis.source_url, max_bytes=max_bytes)
 
-        analysis.progress = 25
-        db.commit()
-        publish_event(analysis_id, {"type": "progress", "analysis_id": analysis_id, "stage": "validating", "progress": 25})
+        _set_progress(db, analysis, analysis_id, "validating", 25)
 
         # Antivirus
         if not scan_bytes(data):
@@ -312,11 +222,6 @@ def analyze_url_task(analysis_id: str) -> None:
 
     except Exception as exc:
         logger.exception("Error in analyze_url_task for %s: %s", analysis_id, exc)
-        if analysis:
-            analysis.status = "failed"
-            analysis.error_code = "url_download_failed"
-            analysis.error_message = str(exc)
-            db.commit()
-        publish_event(analysis_id, {"type": "failed", "analysis_id": analysis_id, "error": {"code": "url_download_failed", "message": str(exc)}})
+        _mark_failed(db, analysis, analysis_id, "url_download_failed", exc)
     finally:
         db.close()

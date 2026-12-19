@@ -21,6 +21,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from ml.common.json_artifacts import read_json
 from ml.common.training import resolve_device
 from ml.text.data import read_texts
 from ml.text.ensemble import TRANSFORMER, probabilities
@@ -128,7 +129,7 @@ def main() -> None:
     human = frame[frame["label"] == 0].sample(min(args.limit, (frame["label"] == 0).sum()), random_state=args.seed)
     device = resolve_device(args.device)
     pair = ModelPair.pretrained(device=device)
-    threshold = json.loads(args.threshold_from.read_text(encoding="utf-8"))["threshold"]
+    threshold = read_json(args.threshold_from)["threshold"]
     paraphrase = None if args.no_paraphrase else t5_paraphraser(device=device)
     transformer = None
     if args.transformer:

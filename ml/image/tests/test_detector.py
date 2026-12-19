@@ -15,8 +15,6 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
-from hydra import compose, initialize_config_dir
-from omegaconf import OmegaConf
 from PIL import Image
 
 from ml.common.manifest import (
@@ -28,6 +26,7 @@ from ml.common.manifest import (
     write_manifest,
 )
 from ml.common.splits import SplitConfig, assign_splits
+from ml.common.test_config import experiment_config as compose_experiment_config
 from ml.common.training import smooth_targets, warmup_cosine
 from ml.image import augment, export, results_table
 from ml.image.evaluate import evaluate
@@ -51,13 +50,8 @@ def experiment_config(tmp_path: Path, *overrides: str) -> dict:
         "model": "efficientnet_b0", "model.pretrained": "false", "model.batch_size": "8", "tracker": "none",
         "image_size": str(SIZE), "frequency_channels": "[8,16]", "num_workers": "0", "device": "cpu",
         "epochs": "4", "patience": "4", "model.learning_rate": "0.001",
-        "manifest": (tmp_path / "toy.csv").as_posix(), "data_root": (tmp_path / "data").as_posix(),
-        "checkpoint_dir": (tmp_path / "checkpoints").as_posix(),
     }
-    values.update(override.split("=", 1) for override in overrides)
-    with initialize_config_dir(CONFIG_DIR, version_base=None):
-        config = compose("train", overrides=[f"{key}={value}" for key, value in values.items()])
-    return OmegaConf.to_container(config, resolve=True)
+    return compose_experiment_config(CONFIG_DIR, tmp_path, values, overrides)
 
 
 def make_image(rng: np.random.Generator, strength: float) -> np.ndarray:

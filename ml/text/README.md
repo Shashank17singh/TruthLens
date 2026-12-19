@@ -31,7 +31,7 @@ python -m ml.text.ensemble evaluate --model checkpoints/text/meta.joblib --valid
 
 The models were trained on Kaggle with a T4 GPU using [notebooks/colab_text.ipynb](../../notebooks/colab_text.ipynb). RoBERTa-base was fine-tuned for 4 epochs of 3,000 steps on MAGE, and its best validation AUC was 0.996, at epoch 2. DeBERTa-v3-small, trained the same way in a second run, reached 0.9956 at epoch 3, just under RoBERTa's 0.9962, so the ensemble uses RoBERTa.
 
-**Ensemble with RoBERTa.** This is a logistic regression over the eight statistics plus the RoBERTa logit, trained on 4,999 MAGE texts. The threshold of 0.732 is the validation equal-error point. The file is `ml/eval/results/text/metrics.json`.
+**Ensemble with RoBERTa.** This is a logistic regression over the eight statistics plus the RoBERTa logit, trained on 4,999 MAGE texts. The threshold of 0.732 is the validation equal-error point. The file is `ml/eval/results/text/metrics.json.gz`.
 
 | Test set | Texts | AUC (95% interval) | At the threshold |
 |---|---|---|---|
@@ -52,7 +52,7 @@ Human texts flagged as AI on the bias set:
 
 The transformer cuts false positives for native writers. It still flags most TOEFL essays, so the bias that Liang et al. reported for commercial detectors remains. The detector must not be used to judge non-native writers, and the disclaimer says so.
 
-**Version 1.1.0 (served): meta-classifier retrained with learner essays.** The same regression was refit on MAGE train plus 2,682 human essays from the ELLIPSE corpus (English language learners in grades 8-12, CC BY 4.0), split by prompt, with the threshold set on MAGE val plus 579 ELLIPSE essays. RoBERTa itself is unchanged. The TOEFL essays were never used for training or the threshold. Results are in `ml/eval/results/text/ellipse/metrics.json`:
+**Version 1.1.0 (served): meta-classifier retrained with learner essays.** The same regression was refit on MAGE train plus 2,682 human essays from the ELLIPSE corpus (English language learners in grades 8-12, CC BY 4.0), split by prompt, with the threshold set on MAGE val plus 579 ELLIPSE essays. RoBERTa itself is unchanged. The TOEFL essays were never used for training or the threshold. Results are in `ml/eval/results/text/ellipse/metrics.json.gz`:
 
 | Test | 1.0.0 | 1.1.0 |
 |---|---|---|

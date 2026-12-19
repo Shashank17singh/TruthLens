@@ -12,6 +12,7 @@ import jinja2
 import qrcode
 
 from backend.app.core.config import settings
+from backend.app.db.analysis_queries import latest_analysis_result
 from backend.app.db.models import Analysis, AnalysisResult, Report
 from backend.app.db.session import SessionLocal
 from backend.app.storage.minio_client import storage
@@ -123,6 +124,16 @@ def render_reportlab_pdf(
     from reportlab.platypus import (
         Image as RLImage,
     )
+
+    def _detail_table(rows: list[list[str]], widths: list[int]) -> Table:
+        table = Table(rows, colWidths=widths)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ]))
+        return table
+
 
     verdict_label = getattr(result, "verdict_label", None) or get_verdict_label(analysis.modality, result.verdict)
 
@@ -261,13 +272,7 @@ def render_reportlab_pdf(
             for r in regions[:4]:
                 box_str = f"[{r.get('box', [0,0,0,0])[0]:.2f}, {r.get('box', [0,0,0,0])[1]:.2f}, {r.get('box', [0,0,0,0])[2]:.2f}, {r.get('box', [0,0,0,0])[3]:.2f}]"
                 reg_table_data.append([r.get("part", "focal_face"), box_str, f"{r.get('score', 0) * 100:.1f}%"])
-            reg_table = Table(reg_table_data, colWidths=[120, 260, 140])
-            reg_table.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-                ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ]))
-            story.append(reg_table)
+            story.append(_detail_table(reg_table_data, [120, 260, 140]))
 
     elif analysis.modality == "audio":
         story.append(Paragraph("Acoustic analysis evaluating Linear Frequency Cepstral Coefficients (LFCC) across 4.0-second sliding windows via LCNN architecture.", body_style))
@@ -279,13 +284,7 @@ def render_reportlab_pdf(
                 p = w.get("probability", 0)
                 status_txt = "Synthetic Voice" if p > 0.6 else ("Uncertain" if p >= 0.4 else "Organic Audio")
                 win_data.append([str(idx + 1), f"{w.get('start', 0):.1f}s – {w.get('end', 0):.1f}s", f"{p * 100:.1f}%", status_txt])
-            win_table = Table(win_data, colWidths=[60, 160, 140, 160])
-            win_table.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f1f5f9")),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-                ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ]))
-            story.append(win_table)
+            story.append(_detail_table(win_data, [60, 160, 140, 160]))
 
     elif analysis.modality == "text":
         story.append(Paragraph("Stylometric perplexity and burstiness analysis. Language models exhibit reduced perplexity variance across consecutive sentences.", body_style))
@@ -438,12 +437,7 @@ def render_report_task(report_id: str) -> None:
         if not analysis:
             raise ValueError(f"Analysis row {report.analysis_id} not found.")
 
-        result = (
-            db.query(AnalysisResult)
-            .filter(AnalysisResult.analysis_id == analysis.id)
-            .order_by(AnalysisResult.created_at.desc())
-            .first()
-        )
+        result = latest_analysis_result(db, analysis.id)
         if not result:
             raise ValueError(f"Analysis result for {analysis.id} not found.")
 

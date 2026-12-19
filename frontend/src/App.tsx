@@ -24,7 +24,7 @@ const queryClient = new QueryClient({
   },
 });
 
-export const App: React.FC = () => {
+const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

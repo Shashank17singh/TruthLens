@@ -9,15 +9,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.app.api.admin import router as admin_router
-from backend.app.api.analyses import router as analyses_router
-from backend.app.api.analyze import router as analyze_router
-from backend.app.api.api_keys import router as api_keys_router
-from backend.app.api.auth import router as auth_router
 from backend.app.api.health import router as health_router
-from backend.app.api.models import router as models_router
-from backend.app.api.reports import router as reports_router
-from backend.app.api.websocket import router as websocket_router
+from backend.app.api.routes import mount_api_routes
 from backend.app.core.config import settings
 from backend.app.core.errors import APIError, api_error_handler, error_response
 from backend.app.db.session import create_tables
@@ -67,15 +60,7 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 
 # Mount routers under /api/v1
-app.include_router(auth_router, prefix=settings.API_V1_PREFIX)
-app.include_router(analyze_router, prefix=settings.API_V1_PREFIX)
-app.include_router(analyses_router, prefix=settings.API_V1_PREFIX)
-app.include_router(reports_router, prefix=settings.API_V1_PREFIX)
-app.include_router(api_keys_router, prefix=settings.API_V1_PREFIX)
-app.include_router(admin_router, prefix=settings.API_V1_PREFIX)
-app.include_router(models_router, prefix=settings.API_V1_PREFIX)
-app.include_router(health_router, prefix=settings.API_V1_PREFIX)
-app.include_router(websocket_router, prefix=settings.API_V1_PREFIX)
+mount_api_routes(app, settings.API_V1_PREFIX)
 
 # Also expose health probes at top-level
 app.include_router(health_router)
