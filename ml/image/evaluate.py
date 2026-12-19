@@ -6,16 +6,16 @@ Calibration and threshold come only from validation data. The test and unseen
 splits are read once, afterwards, so neither can influence a choice.
 """
 
-import argparse
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 
 from ml.common import metrics, plots
-from ml.common.manifest import REAL_GENERATOR, read_manifest, unseen_evaluation_frame
+from ml.common.evaluation import evaluation_parser, load_evaluation_inputs
+from ml.common.json_artifacts import read_json, write_json
+from ml.common.manifest import REAL_GENERATOR, unseen_evaluation_frame
 from ml.common.training import predict_logits
 from ml.image.augment import eval_transform
 from ml.image.data import eval_loader
@@ -42,11 +42,10 @@ def evaluate(
 ) -> dict:
     """Fit calibration and threshold on the manifest's val split, or reuse them from an earlier
     metrics.json, which a test-only manifest (no val split) needs."""
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model, checkpoint = load_checkpoint(checkpoint_path, device)
+    model, checkpoint, frame, root, device = load_evaluation_inputs(
+        load_checkpoint, checkpoint_path, manifest, data_root,
+    )
     config = checkpoint["config"]
-    frame = read_manifest(manifest or Path(config["manifest"]))
-    root = data_root or Path(config["data_root"])
 
     validation = frame[frame["split"] == "val"].reset_index(drop=True)
     test = frame[frame["split"] == "test"].reset_index(drop=True)
@@ -56,7 +55,7 @@ def evaluate(
         return score(model, part, root, checkpoint, batch_size, workers, device)
 
     if calibration_from:
-        served = json.loads(calibration_from.read_text(encoding="utf-8"))
+        served = read_json(calibration_from)
         calibration, choice = served["calibration"], served["threshold_choice"]
         tradeoff, val_ece = None, (None, None)
     else:
@@ -124,7 +123,7 @@ def evaluate(
     report["unseen_generators"] = sorted(unseen_names)
 
     output.mkdir(parents=True, exist_ok=True)
-    (output / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    write_json(output / "metrics.json", report)
     plots.roc_figure(curves, output / "roc.png")
     plots.confusion_figure(test_metrics["confusion_matrix"], output / "confusion.png")
     plots.reliability_figure(
@@ -139,10 +138,7 @@ def evaluate(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--manifest", type=Path, help="defaults to the manifest used in training")
-    parser.add_argument("--data-root", type=Path)
+    parser = evaluation_parser(__doc__)
     parser.add_argument("--output", type=Path, help="defaults to ml/eval/results/image/<run>")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--workers", type=int, default=2)

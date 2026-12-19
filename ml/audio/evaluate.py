@@ -8,7 +8,6 @@ reported. Calibration and the decision threshold (the validation EER point)
 come from validation files only.
 """
 
-import argparse
 import json
 from pathlib import Path
 
@@ -20,7 +19,8 @@ from ml.audio.data import ManifestAudio
 from ml.audio.inference import score_long
 from ml.audio.model import load_checkpoint
 from ml.common import metrics, plots
-from ml.common.manifest import REAL_GENERATOR, read_manifest, unseen_evaluation_frame
+from ml.common.evaluation import evaluation_parser, load_evaluation_inputs
+from ml.common.manifest import REAL_GENERATOR, unseen_evaluation_frame
 
 AGGREGATES = ("mean", "max")
 
@@ -82,11 +82,10 @@ def evaluate_aggregate(validation: pd.DataFrame, test: pd.DataFrame, unseen: pd.
 
 
 def evaluate(checkpoint_path: Path, manifest: Path | None, data_root: Path | None, output: Path, asv_scores: Path | None = None) -> dict:
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model, checkpoint = load_checkpoint(checkpoint_path, device)
+    model, checkpoint, frame, root, device = load_evaluation_inputs(
+        load_checkpoint, checkpoint_path, manifest, data_root,
+    )
     config = checkpoint["config"]
-    frame = read_manifest(manifest or Path(config["manifest"]))
-    root = data_root or Path(config["data_root"])
 
     def scored(part: pd.DataFrame) -> pd.DataFrame:
         return score_files(model, part, root, config, device)
@@ -135,10 +134,7 @@ def evaluate(checkpoint_path: Path, manifest: Path | None, data_root: Path | Non
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--manifest", type=Path, help="defaults to the manifest used in training")
-    parser.add_argument("--data-root", type=Path)
+    parser = evaluation_parser(__doc__)
     parser.add_argument("--asv-scores", type=Path, help="official ASV score file; enables min t-DCF")
     parser.add_argument("--output", type=Path, help="defaults to ml/eval/results/audio/<run>")
     args = parser.parse_args()

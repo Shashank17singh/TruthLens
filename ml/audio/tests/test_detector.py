@@ -16,8 +16,6 @@ import pandas as pd
 import pytest
 import soundfile
 import torch
-from hydra import compose, initialize_config_dir
-from omegaconf import OmegaConf
 from scipy.stats import norm
 
 from ml.audio import augment, evaluate, explain, export, inference
@@ -46,6 +44,7 @@ from ml.common.manifest import (
     write_manifest,
 )
 from ml.common.splits import SplitConfig, assign_splits
+from ml.common.test_config import experiment_config as compose_experiment_config
 
 CONFIG_DIR = str(Path(__file__).parents[1] / "configs")
 RATE = 16000
@@ -64,13 +63,8 @@ def experiment_config(tmp_path: Path, *overrides: str) -> dict:
         "model": "lcnn", "feature": "mel", "augment": "none", "tracker": "none", "num_workers": "0", "device": "cpu",
         "clip_seconds": str(CLIP_SECONDS), "epochs": "6", "patience": "6", "model.batch_size": "16",
         "model.learning_rate": "0.003", "label_smoothing": "0.0",
-        "manifest": (tmp_path / "toy.csv").as_posix(), "data_root": (tmp_path / "data").as_posix(),
-        "checkpoint_dir": (tmp_path / "checkpoints").as_posix(),
     }
-    values.update(override.split("=", 1) for override in overrides)
-    with initialize_config_dir(CONFIG_DIR, version_base=None):
-        config = compose("train", overrides=[f"{key}={value}" for key, value in values.items()])
-    return OmegaConf.to_container(config, resolve=True)
+    return compose_experiment_config(CONFIG_DIR, tmp_path, values, overrides)
 
 
 def ssl_config(tmp_path: Path, model_type: str = "wav2vec2") -> dict:

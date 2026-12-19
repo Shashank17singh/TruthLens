@@ -158,16 +158,7 @@ async function handleImageCheck(
   }
 
   // Poll for result
-  const result = await pollAnalysis(analysisId, apiUrl, apiKey, tabId);
-  await saveRecentCheck('image', srcUrl.slice(0, 60), result, apiUrl);
-
-  chrome.tabs.sendMessage(tabId, {
-    action: 'SHOW_RESULT',
-    result: {
-      ...result,
-      fullReportUrl: `${apiUrl.replace(':8000', ':3000')}/results/${analysisId}`,
-    },
-  });
+  await showAnalysisResult('image', srcUrl.slice(0, 60), analysisId, apiUrl, apiKey, tabId);
 }
 
 async function handleTextCheck(
@@ -182,33 +173,8 @@ async function handleTextCheck(
     target: `"${text.slice(0, 60)}..."`,
   });
 
-  const res = await fetch(`${apiUrl}/api/v1/analyze/text`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-API-Key': apiKey,
-    },
-    body: JSON.stringify({ text }),
-  });
-
-  if (!res.ok) {
-    const err = await parseApiError(res);
-    throw new Error(err);
-  }
-
-  const data = await res.json();
-  const analysisId = data.analysis_id;
-
-  const result = await pollAnalysis(analysisId, apiUrl, apiKey, tabId);
-  await saveRecentCheck('text', text.slice(0, 50), result, apiUrl);
-
-  chrome.tabs.sendMessage(tabId, {
-    action: 'SHOW_RESULT',
-    result: {
-      ...result,
-      fullReportUrl: `${apiUrl.replace(':8000', ':3000')}/results/${analysisId}`,
-    },
-  });
+  const analysisId = await submitJsonAnalysis(apiUrl, apiKey, 'text', { text });
+  await showAnalysisResult('text', text.slice(0, 50), analysisId, apiUrl, apiKey, tabId);
 }
 
 async function handleAudioCheck(
@@ -223,16 +189,23 @@ async function handleAudioCheck(
     target: srcUrl.slice(0, 80),
   });
 
-  const res = await fetch(`${apiUrl}/api/v1/analyze/url`, {
+  const analysisId = await submitJsonAnalysis(apiUrl, apiKey, 'url', { url: srcUrl, modality_hint: 'audio' });
+  await showAnalysisResult('audio', srcUrl.slice(0, 50), analysisId, apiUrl, apiKey, tabId);
+}
+
+async function submitJsonAnalysis(
+  apiUrl: string,
+  apiKey: string,
+  endpoint: 'text' | 'url',
+  request: { text: string } | { url: string; modality_hint: 'audio' },
+): Promise<string> {
+  const res = await fetch(`${apiUrl}/api/v1/analyze/${endpoint}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-API-Key': apiKey,
     },
-    body: JSON.stringify({
-      url: srcUrl,
-      modality_hint: 'audio',
-    }),
+    body: JSON.stringify(request),
   });
 
   if (!res.ok) {
@@ -240,11 +213,20 @@ async function handleAudioCheck(
     throw new Error(err);
   }
 
-  const data = await res.json();
-  const analysisId = data.analysis_id;
+  const { analysis_id } = await res.json();
+  return analysis_id;
+}
 
+async function showAnalysisResult(
+  modality: 'image' | 'text' | 'audio',
+  target: string,
+  analysisId: string,
+  apiUrl: string,
+  apiKey: string,
+  tabId: number,
+): Promise<void> {
   const result = await pollAnalysis(analysisId, apiUrl, apiKey, tabId);
-  await saveRecentCheck('audio', srcUrl.slice(0, 50), result, apiUrl);
+  await saveRecentCheck(modality, target, result, apiUrl);
 
   chrome.tabs.sendMessage(tabId, {
     action: 'SHOW_RESULT',

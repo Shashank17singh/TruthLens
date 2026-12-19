@@ -20,6 +20,8 @@ from torch.optim.lr_scheduler import LambdaLR
 from torch.utils.data import DataLoader, Dataset, get_worker_info
 
 from ml.common.balance import weighted_sampler
+from ml.common.manifest import read_manifest
+from ml.common.seed import set_seed
 from ml.common.tracking import Tracker
 
 BEST_KEYS = ("model", "epoch", "best_auc", "config", "name")
@@ -29,6 +31,14 @@ def resolve_device(requested: str) -> str:
     if requested == "auto":
         return "cuda" if torch.cuda.is_available() else "cpu"
     return requested
+
+
+def prepare_training_data(config: dict) -> tuple[Path, pd.DataFrame, pd.DataFrame]:
+    set_seed(config["seed"])
+    frame = read_manifest(Path(config["manifest"]))
+    train = frame[frame["split"] == "train"]
+    validation = frame[frame["split"] == "val"].reset_index(drop=True)
+    return Path(config["data_root"]), train, validation
 
 
 def warmup_cosine(optimizer: torch.optim.Optimizer, warmup_steps: int, total_steps: int) -> LambdaLR:
