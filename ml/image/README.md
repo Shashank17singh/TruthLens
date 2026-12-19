@@ -130,6 +130,8 @@ Export stops with an error if ONNX and PyTorch differ by more than 1e-3.
 
 The ONNX model takes a float32 tensor shaped `[batch, 3, 224, 224]` and returns one logit per image. Before inference, scale pixels to 0–1, then apply the `mean` and `std` from the export `.json`. They differ by backbone.
 
+Archived evaluation reports may be gzip-compressed. The evaluation and results-table commands read both formats.
+
 After inference, apply `calibration` and `threshold_choice.threshold` from `metrics.json`:
 
 ```python

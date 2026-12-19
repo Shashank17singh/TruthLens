@@ -31,7 +31,9 @@ python -m ml.text.ensemble evaluate --model checkpoints/text/meta.joblib --valid
 
 The models were trained on Kaggle with a T4 GPU using [notebooks/colab_text.ipynb](../../notebooks/colab_text.ipynb). RoBERTa-base was fine-tuned for 4 epochs of 3,000 steps on MAGE, and its best validation AUC was 0.996, at epoch 2. DeBERTa-v3-small, trained the same way in a second run, reached 0.9956 at epoch 3, just under RoBERTa's 0.9962, so the ensemble uses RoBERTa.
 
-**Ensemble with RoBERTa.** This is a logistic regression over the eight statistics plus the RoBERTa logit, trained on 4,999 MAGE texts. The threshold of 0.732 is the validation equal-error point. The file is `ml/eval/results/text/metrics.json`.
+Archived evaluation reports use gzip-compressed JSON. The robustness tool accepts both formats.
+
+**Ensemble with RoBERTa.** This is a logistic regression over the eight statistics plus the RoBERTa logit, trained on 4,999 MAGE texts. The threshold of 0.732 is the validation equal-error point. The file is `ml/eval/results/text/metrics.json.gz`.
 
 | Test set | Texts | AUC (95% interval) | At the threshold |
 |---|---|---|---|
@@ -52,7 +54,7 @@ Human texts flagged as AI on the bias set:
 
 The transformer cuts false positives for native writers. It still flags most TOEFL essays, so the bias that Liang et al. reported for commercial detectors remains. The detector must not be used to judge non-native writers, and the disclaimer says so.
 
-**Version 1.1.0 (served): meta-classifier retrained with learner essays.** The same regression was refit on MAGE train plus 2,682 human essays from the ELLIPSE corpus (English language learners in grades 8-12, CC BY 4.0), split by prompt, with the threshold set on MAGE val plus 579 ELLIPSE essays. RoBERTa itself is unchanged. The TOEFL essays were never used for training or the threshold. Results are in `ml/eval/results/text/ellipse/metrics.json`:
+**Version 1.1.0 (served): meta-classifier retrained with learner essays.** The same regression was refit on MAGE train plus 2,682 human essays from the ELLIPSE corpus (English language learners in grades 8-12, CC BY 4.0), split by prompt, with the threshold set on MAGE val plus 579 ELLIPSE essays. RoBERTa itself is unchanged. The TOEFL essays were never used for training or the threshold. Results are in `ml/eval/results/text/ellipse/metrics.json.gz`:
 
 | Test | 1.0.0 | 1.1.0 |
 |---|---|---|
@@ -67,7 +69,7 @@ The transformer cuts false positives for native writers. It still flags most TOE
 
 Fewer non-native writers are flagged, at a small cost in AI detection, but half of the TOEFL essays are still flagged.
 
-**Version 1.2.0 (not served): RoBERTa itself fine-tuned on MAGE plus ELLIPSE.** Same recipe as 1.0.0 (4 epochs of 3,000 steps on a Kaggle T4, best validation AUC 0.994), with the ELLIPSE train essays added, then the meta-classifier refit as in 1.1.0 (`roberta-1.2.0/metrics.json`). It detects more AI text (92.9% of unseen LLaMA texts, bias set AUC 0.892) and flags only 1.9% of ELLIPSE test essays, but it does not help on TOEFL (53.9% flagged) and flags more native human writing: 21.4% of college essays and 14.5% of CS224N texts, against 8.6% and 10.3% for 1.1.0. Wrongly flagging people is the harm that matters here, so 1.1.0 stays served. Its robustness is in the table above: close to 1.0.0, slightly weaker against paraphrasing (85.7% against 89.0%).
+**Version 1.2.0 (not served): RoBERTa itself fine-tuned on MAGE plus ELLIPSE.** Same recipe as 1.0.0 (4 epochs of 3,000 steps on a Kaggle T4, best validation AUC 0.994), with the ELLIPSE train essays added, then the meta-classifier refit as in 1.1.0 (`roberta-1.2.0/metrics.json.gz`). It detects more AI text (92.9% of unseen LLaMA texts, bias set AUC 0.892) and flags only 1.9% of ELLIPSE test essays, but it does not help on TOEFL (53.9% flagged) and flags more native human writing: 21.4% of college essays and 14.5% of CS224N texts, against 8.6% and 10.3% for 1.1.0. Wrongly flagging people is the harm that matters here, so 1.1.0 stays served. Its robustness is in the table above: close to 1.0.0, slightly weaker against paraphrasing (85.7% against 89.0%).
 
 The tables use the evaluation threshold (0.450 for 1.1.0). The served label is stricter: it says likely AI from 0.65, likely human below 0.35, and mixed in between. On the 1.1.0 features, 2 to 4% of texts fall in that band, and the label flags fewer humans than the threshold does (HC3: 6.2% against 8.2%; bias set: 15.1% against 17.3%), at the cost of a few AI texts (MAGE test: 94.8% labelled likely AI against 96.6% recall).
 

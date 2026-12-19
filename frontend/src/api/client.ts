@@ -33,7 +33,7 @@ export function getStoredToken(): string | null {
   return localStorage.getItem('tl_token');
 }
 
-export function setStoredToken(token: string | null): void {
+function setStoredToken(token: string | null): void {
   if (token) {
     localStorage.setItem('tl_token', token);
   } else {
@@ -41,11 +41,11 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
-export function getStoredRefreshToken(): string | null {
+function getStoredRefreshToken(): string | null {
   return localStorage.getItem('tl_refresh_token');
 }
 
-export function setStoredRefreshToken(token: string | null): void {
+function setStoredRefreshToken(token: string | null): void {
   if (token) {
     localStorage.setItem('tl_refresh_token', token);
   } else {
@@ -53,16 +53,8 @@ export function setStoredRefreshToken(token: string | null): void {
   }
 }
 
-export function getStoredApiKey(): string | null {
+function getStoredApiKey(): string | null {
   return localStorage.getItem('tl_api_key');
-}
-
-export function setStoredApiKey(key: string | null): void {
-  if (key) {
-    localStorage.setItem('tl_api_key', key);
-  } else {
-    localStorage.removeItem('tl_api_key');
-  }
 }
 
 let isRefreshing = false;

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.auth import AuthenticatedClient, get_authenticated_client
 from backend.app.core.errors import APIError
+from backend.app.db.analysis_queries import latest_analysis_result, list_analysis_results
 from backend.app.db.models import Analysis, AnalysisResult, Feedback
 from backend.app.db.session import get_db
 from backend.app.storage.minio_client import storage
@@ -76,22 +77,27 @@ def format_analysis_response(analysis: Analysis, result: AnalysisResult | None =
     }
 
 
+def _require_analysis(
+    db: Session, analysis_id: str, owner_or_admin: AuthenticatedClient | None = None
+) -> Analysis:
+    query = db.query(Analysis).filter(Analysis.id == analysis_id)
+    if owner_or_admin is not None and owner_or_admin.user.role != "admin":
+        query = query.filter(Analysis.user_id == owner_or_admin.user.id)
+    analysis = query.first()
+    if analysis is None:
+        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    return analysis
+
+
 @router.get("/{id}")
 def get_analysis(
     id: str,
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    analysis = db.query(Analysis).filter(Analysis.id == id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    analysis = _require_analysis(db, id)
 
-    latest_result = (
-        db.query(AnalysisResult)
-        .filter(AnalysisResult.analysis_id == id)
-        .order_by(desc(AnalysisResult.created_at))
-        .first()
-    )
+    latest_result = latest_analysis_result(db, id)
 
     return format_analysis_response(analysis, latest_result)
 
@@ -123,15 +129,7 @@ def list_analyses(
         .all()
     )
 
-    items = []
-    for a in analyses:
-        res = (
-            db.query(AnalysisResult)
-            .filter(AnalysisResult.analysis_id == a.id)
-            .order_by(desc(AnalysisResult.created_at))
-            .first()
-        )
-        items.append(format_analysis_response(a, res))
+    items = [format_analysis_response(a, latest_analysis_result(db, a.id)) for a in analyses]
 
     return {
         "items": items,
@@ -141,32 +139,27 @@ def list_analyses(
     }
 
 
+def _check_media_available(analysis: Analysis, message: str) -> None:
+    if analysis.media_deleted_at is not None:
+        raise APIError(status_code=410, code="media_expired", message=message)
+
+
 @router.post("/{id}/save")
 def save_analysis(
     id: str,
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    analysis = db.query(Analysis).filter(Analysis.id == id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    analysis = _require_analysis(db, id)
 
-    if analysis.media_deleted_at is not None:
-        raise APIError(
-            status_code=410,
-            code="media_expired",
-            message="Media has already been purged under the 24-hour privacy policy.",
-        )
+    _check_media_available(
+        analysis, "Media has already been purged under the 24-hour privacy policy.",
+    )
 
     analysis.retain_media = True
     db.commit()
 
-    latest_result = (
-        db.query(AnalysisResult)
-        .filter(AnalysisResult.analysis_id == id)
-        .order_by(desc(AnalysisResult.created_at))
-        .first()
-    )
+    latest_result = latest_analysis_result(db, id)
     return format_analysis_response(analysis, latest_result)
 
 
@@ -176,9 +169,7 @@ def delete_analysis(
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    analysis = db.query(Analysis).filter(Analysis.id == id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    analysis = _require_analysis(db, id)
 
     if client.user.role != "admin" and analysis.user_id != client.user.id:
         raise APIError(status_code=403, code="forbidden", message="You do not have permission to delete this analysis.")
@@ -189,7 +180,7 @@ def delete_analysis(
         except Exception:
             pass
 
-    results = db.query(AnalysisResult).filter(AnalysisResult.analysis_id == id).all()
+    results = list_analysis_results(db, id)
     for r in results:
         if r.artefacts and isinstance(r.artefacts, dict):
             for art_key in r.artefacts.values():
@@ -233,12 +224,9 @@ def get_artefact(
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    analysis = db.query(Analysis).filter(Analysis.id == id).first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    analysis = _require_analysis(db, id)
 
-    if analysis.media_deleted_at is not None:
-        raise APIError(status_code=410, code="media_expired", message="Media was purged after 24 hours.")
+    _check_media_available(analysis, "Media was purged after 24 hours.")
 
     # 1. Check if requesting original uploaded input media
     clean_name = name.lower()
@@ -254,12 +242,7 @@ def get_artefact(
             raise APIError(status_code=404, code="not_found", message="Original media file not found.") from exc
 
     # 2. Check model explainability artefacts
-    result = (
-        db.query(AnalysisResult)
-        .filter(AnalysisResult.analysis_id == id)
-        .order_by(desc(AnalysisResult.created_at))
-        .first()
-    )
+    result = latest_analysis_result(db, id)
     if not result or not result.artefacts:
         raise APIError(status_code=404, code="not_found", message="Artefact not found.")
 
@@ -288,12 +271,7 @@ def submit_feedback(
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Analysis).filter(Analysis.id == id)
-    if client.user.role != "admin":
-        query = query.filter(Analysis.user_id == client.user.id)
-    analysis = query.first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    analysis = _require_analysis(db, id, client)
 
     if analysis.status != "completed":
         raise APIError(
@@ -333,12 +311,7 @@ def create_websocket_ticket(
     client: AuthenticatedClient = Depends(get_authenticated_client),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Analysis).filter(Analysis.id == id)
-    if client.user.role != "admin":
-        query = query.filter(Analysis.user_id == client.user.id)
-    analysis = query.first()
-    if not analysis:
-        raise APIError(status_code=404, code="not_found", message="Analysis not found.")
+    _require_analysis(db, id, client)
 
     ticket = secrets.token_urlsafe(24)
     ws_tickets[ticket] = (id, time.time() + 30.0)

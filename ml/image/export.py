@@ -3,36 +3,36 @@
     python -m ml.image.export checkpoints/image/<run>/<run>-best.pt
 """
 
-import argparse
-import json
 import statistics
 import time
 from pathlib import Path
 
 import numpy as np
-import onnxruntime
 import torch
 import torch.nn.functional as F
 
 from ml.common.checksums import hash_file
+from ml.common.export import (
+    TOLERANCE,
+    TRACE_BATCH,
+    VERIFY_BATCH_SIZES,
+    run_export_cli,
+    session,
+    verify_outputs,
+    write_export_report,
+)
+from ml.common.export import (
+    ExportMismatch as ExportMismatch,
+)
 from ml.common.manifest import read_manifest
 from ml.image.augment import eval_transform
 from ml.image.data import ManifestImages
 from ml.image.model import ImageDetector, load_checkpoint
 
-TOLERANCE = 1e-3
-# Tracing with one image hard-codes the batch size into the graph, even when it is
-# declared dynamic, so the trace must use a larger batch.
-TRACE_BATCH = 2
-VERIFY_BATCH_SIZES = (1, 4, 2)
 VERIFY_SAMPLES = sum(VERIFY_BATCH_SIZES)
 GENERATED_GRID = 16
 WARMUP_RUNS = 5
 BENCHMARK_RUNS = 50
-
-
-class ExportMismatch(ValueError):
-    """ONNX and PyTorch outputs differ by more than the tolerance."""
 
 
 def export_onnx(model: ImageDetector, path: Path, image_size: int) -> None:
@@ -48,13 +48,6 @@ def export_onnx(model: ImageDetector, path: Path, image_size: int) -> None:
         external_data=False,
         dynamo=True,
     )
-
-
-def session(path: Path, threads: int | None = None) -> onnxruntime.InferenceSession:
-    options = onnxruntime.SessionOptions()
-    if threads:
-        options.intra_op_num_threads = threads
-    return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
 def generated_images(count: int, size: int, mean: tuple[float, ...], std: tuple[float, ...], seed: int) -> torch.Tensor:
@@ -87,18 +80,14 @@ def verification_images(checkpoint: dict) -> tuple[torch.Tensor, str]:
 def verify(model: ImageDetector, path: Path, images: torch.Tensor) -> dict:
     """Compare both runtimes across batch sizes. Returns the largest difference and logit range."""
     runtime = session(path)
-    largest, highest = 0.0, 0.0
-    for batch in torch.split(images, list(VERIFY_BATCH_SIZES)):
-        with torch.inference_mode():
-            expected = model(batch).numpy()
-        actual = runtime.run(["logit"], {"image": batch.numpy()})[0]
-        if actual.shape != expected.shape:
-            raise ExportMismatch(f"output shape {actual.shape} differs from {expected.shape}")
-        largest = max(largest, float(np.abs(actual - expected).max()))
-        highest = max(highest, float(np.abs(expected).max()))
-    if largest > TOLERANCE:
-        raise ExportMismatch(f"largest difference {largest:.2e} is above {TOLERANCE:.0e}")
-    return {"max_output_difference": largest, "max_abs_logit": highest}
+    def predictions():
+        for batch in torch.split(images, list(VERIFY_BATCH_SIZES)):
+            with torch.inference_mode():
+                expected = model(batch).numpy()
+            actual = runtime.run(["logit"], {"image": batch.numpy()})[0]
+            yield expected, actual
+
+    return verify_outputs(predictions())
 
 
 def benchmark(path: Path, image_size: int, threads: int) -> dict:
@@ -139,8 +128,7 @@ def export_model(
         "tolerance": TOLERANCE,
         "latency": [benchmark(path, image_size, threads) for threads in thread_counts],
     }
-    path.with_suffix(".json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    return report
+    return write_export_report(path.with_suffix(".json"), report)
 
 
 def export_checkpoint(checkpoint_path: Path, output_dir: Path, thread_counts: tuple[int, ...] = (1, 4)) -> dict:
@@ -152,11 +140,7 @@ def export_checkpoint(checkpoint_path: Path, output_dir: Path, thread_counts: tu
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/onnx"))
-    args = parser.parse_args()
-    print(json.dumps(export_checkpoint(args.checkpoint, args.output_dir), indent=2))
+    run_export_cli(__doc__, export_checkpoint)
 
 
 if __name__ == "__main__":
