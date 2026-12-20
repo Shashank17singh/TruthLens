@@ -450,8 +450,8 @@ export const AnalyzePage: React.FC = () => {
                 className="w-full p-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 font-serif leading-relaxed"
               />
               <div className="flex justify-between text-xs text-slate-500">
-                <span className={wordCount < 10 ? 'text-amber-500' : 'text-slate-400'}>
-                  <span className="font-mono">{wordCount}</span> words {wordCount < 10 && '(min. 10 words required)'}
+                <span className={wordCount < 100 ? 'text-amber-500' : 'text-slate-400'}>
+                  <span className="font-mono">{wordCount}</span> words {wordCount < 10 ? '(min. 10 words required)' : wordCount < 100 ? '(100+ words recommended for a verdict)' : ''}
                 </span>
                 <span>
                   <span className="font-mono">{charCount}</span> characters
