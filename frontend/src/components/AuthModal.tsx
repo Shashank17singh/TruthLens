@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, ShieldCheck, Sparkles, Loader2, KeyRound } from 'lucide-react';
+import { ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export const AuthModal: React.FC = () => {
@@ -9,6 +10,7 @@ export const AuthModal: React.FC = () => {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
 
@@ -17,6 +19,7 @@ export const AuthModal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setBackendUnavailable(false);
     setLoading(true);
 
     try {
@@ -27,6 +30,7 @@ export const AuthModal: React.FC = () => {
       }
     } catch (err: unknown) {
       const e = err as { message?: string };
+      setBackendUnavailable(err instanceof ApiError && [502, 503, 504].includes(err.status));
       setError(e.message || 'Authentication failed. Please check your credentials.');
     } finally {
       setLoading(false);
@@ -35,11 +39,13 @@ export const AuthModal: React.FC = () => {
 
   const handleDemo = async () => {
     setError(null);
+    setBackendUnavailable(false);
     setLoading(true);
     try {
       await loginAsDemo();
     } catch (err: unknown) {
       const e = err as { message?: string };
+      setBackendUnavailable(err instanceof ApiError && [502, 503, 504].includes(err.status));
       setError(e.message || 'Failed to initialize demo session.');
     } finally {
       setLoading(false);
@@ -78,7 +84,7 @@ export const AuthModal: React.FC = () => {
               Exploring the Platform?
             </span>
             <span className="text-brand-700 dark:text-brand-400">
-              Start an instant analyst demo session without signup.
+              Start an analyst demo without signup. A sleeping model service may take a minute to start.
             </span>
           </div>
           <button
@@ -88,7 +94,7 @@ export const AuthModal: React.FC = () => {
             className="flex-shrink-0 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-colors disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            Instant Demo
+            {loading ? 'Connecting…' : 'Instant Demo'}
           </button>
         </div>
 
@@ -165,8 +171,9 @@ export const AuthModal: React.FC = () => {
           </div>
 
           {error && (
-            <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+            <div role="alert" className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
               {error}
+              {backendUnavailable && <span className="block mt-2">If the service is sleeping, <a className="underline" href="https://huggingface.co/spaces/shashank17singh/TruthLens" target="_blank" rel="noopener noreferrer">open the model host</a> and retry once it is running.</span>}
             </div>
           )}
 

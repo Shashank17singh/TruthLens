@@ -29,6 +29,34 @@ export class ApiError extends Error {
   }
 }
 
+// Check readiness before sending credentials or creating a demo account. A sleeping
+// Space may return an HTML wake-up screen (206) or a temporary gateway error.
+export async function waitForBackend(): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(`${API_BASE}/healthz`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (response.status === 200) {
+        const data = await response.json();
+        if (data.status === 'ok') return;
+      }
+    } catch {
+      // Timeout, network error, or a non-JSON hosting status page.
+    } finally {
+      clearTimeout(timer);
+    }
+    if (attempt < 5) {
+      await new Promise<void>(resolve => setTimeout(resolve, 3000 + attempt * 2000));
+    }
+  }
+  throw new ApiError(503, 'backend_unavailable',
+    'The model service is still starting or unavailable. Open the model host to wake it, then try again.');
+}
+
 export function getStoredToken(): string | null {
   return localStorage.getItem('tl_token');
 }

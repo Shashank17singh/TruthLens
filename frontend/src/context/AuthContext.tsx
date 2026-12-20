@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { api, type AuthUser, getStoredToken } from '../api/client';
+import { api, type AuthUser, getStoredToken, waitForBackend } from '../api/client';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -42,12 +42,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [fetchUser]);
 
   const login = async (email: string, pass: string) => {
+    await waitForBackend();
     await api.login(email, pass);
     await fetchUser();
     setIsAuthModalOpen(false);
   };
 
   const register = async (email: string, pass: string, name?: string) => {
+    await waitForBackend();
     await api.register(email, pass, name);
     await api.login(email, pass);
     await fetchUser();
@@ -61,6 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const email = `demo-${id}@truthlens.ai`;
       const password = crypto.randomUUID();
       pendingDemo.current = (async () => {
+        await waitForBackend();
         await api.register(email, password, 'Demo Analyst');
         await api.login(email, password);
         await fetchUser();
