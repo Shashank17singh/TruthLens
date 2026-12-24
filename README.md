@@ -6,11 +6,16 @@ Detects AI-generated and manipulated images, audio, and text with explainable fo
 > * **Interactive Web Platform (Vercel):** [truthlens-forensic.vercel.app](https://truthlens-forensic.vercel.app/)
 > * **ZeroGPU Model Space (Hugging Face):** [shashank17singh/TruthLens](https://huggingface.co/spaces/shashank17singh/TruthLens)
 >
-> **Demo Account:**
-> * **Email:** `demo@truthlens.ai`
-> * **Password:** `DemoPassword123!`
+> **Guest access:** Select **Instant Demo** on the live site; no shared account credentials are required.
 
 ---
+
+## Verified scope and validation
+
+- **Functional / data scope:** The [model registry](backend/models.yaml) specifies **3 detection modalities** (image, audio and text), with version-specific evaluation artifacts.
+- **Recorded performance:** The configured image model v2.0.0 records **0.9809 ROC-AUC on 9,910 GenImage test images** and **0.9055 on 10,500 samples including unseen BigGAN** ([metrics](ml/eval/results/image/image-convnext_tiny-freq-robust-2.0.0/metrics.json.gz)). The configured wav2vec2 v1.0.0 records **0.9599 ROC-AUC on 61,406 evaluation clips including unseen attack types** ([metrics](ml/eval/results/audio/audio-wav2vec2-wave-robust-1.0.0/metrics.json)).
+- **Automated validation:** 38 backend tests passed (2 skipped) and 14 frontend tests passed ([GitHub Actions run, 2026-12-20](https://github.com/Shashank17singh/TruthLens/actions/runs/50665100100), commit `33d05ea`). No measured statement or branch coverage percentage was verified.
+- **Measurement limits:** These are model- and split-specific offline scores. Performance falls on out-of-distribution inputs; scores alone do not prove manipulation or authorship. The text decision threshold used by the application differs from the evaluation threshold. No production latency/capacity claim is made.
 
 ## Overview
 
@@ -21,7 +26,7 @@ Detectors that score well in isolated benchmarks often fail when exposed to unse
 * **Linguistic Forensics:** Logistic-regression ensemble over a fine-tuned RoBERTa classifier and GPT-2 statistics: token perplexity, burstiness, GLTR ranks, entropy and a Binoculars score.
 * **Audit Trail Integrity:** Automated generation of tamper-evident forensic PDF dossiers cryptographically signed with HMAC-SHA256 and embedded with dynamic QR codes for independent public verification.
 
-Inference is optimized for both low-latency CPU deployment via ONNX Runtime and GPU acceleration via PyTorch on Hugging Face ZeroGPU.
+Inference supports CPU deployment via ONNX Runtime and GPU acceleration via PyTorch on Hugging Face ZeroGPU.
 
 ---
 
