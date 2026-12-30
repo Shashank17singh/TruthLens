@@ -1,6 +1,19 @@
-# TruthLens: Multi-Modal Deepfake Detection & Forensic Attribution Platform
+<div align="center">
 
-Detects AI-generated and manipulated images, audio, and text with explainable forensic artifacts (Grad-CAM heatmaps, 2D DCT frequency spectra), tamper-evident HMAC-SHA256 signed PDF audit trails, and multi-platform client applications.
+# TruthLens - Multi-Modal Deepfake & Forensic Platform
+
+**Detects AI-generated images, audio, and text with Grad-CAM heatmaps, 2D DCT spectra, and tamper-evident HMAC-SHA256 signed PDF audit trails**
+
+![PyTorch](https://img.shields.io/badge/PyTorch-Forensics-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Inference%20API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-Web%20Platform-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![Hugging Face](https://img.shields.io/badge/Hugging%20Face-ZeroGPU-FFD21E?style=for-the-badge&logo=huggingface&logoColor=white)
+
+</div>
+
+---
+
+![TruthLens System Architecture](TruthLens.jpg)
 
 > **Live Deployments:**
 > * **Interactive Web Platform (Vercel):** [truthlens-forensic.vercel.app](https://truthlens-forensic.vercel.app/)
