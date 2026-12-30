@@ -4,10 +4,10 @@
 
 **Detects AI-generated images, audio, and text with Grad-CAM heatmaps, 2D DCT spectra, and tamper-evident HMAC-SHA256 signed PDF audit trails**
 
-![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E?style=for-the-badge&logo=huggingface&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-Forensics-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Inference%20API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-Web%20Platform-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![Hugging Face](https://img.shields.io/badge/Hugging%20Face-ZeroGPU-FFD21E?style=for-the-badge&logo=huggingface&logoColor=white)
 
 </div>
 
